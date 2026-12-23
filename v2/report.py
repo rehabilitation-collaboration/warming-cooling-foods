@@ -39,7 +39,8 @@ def table2():
 def table3():
     f = M["pd"].read_csv(OUT / "foods.csv")
     f = f[(f.sources >= 3) & (f.kept_pairs == 0)]
-    if len(f) != R["flow"]["listed3_zero"]:
+    m = M["frame"](M["TIER_ORG"])
+    if len(f) != R["flow"]["listed3_zero"] or set(f.food) != set(m[(m.n_sources >= 3) & (m.l2_screened == 0)].food_key):
         raise ValueError("foods.csv does not agree with results.json")
     rows = ["| Food | Sources: warming | Sources: cooling | Literature volume | Records in the thermal search |", "|---" * 5 + "|"]
     return rows + [f"| {x.food} | {x.sources_warming} | {x.sources_cooling} | {x.literature_volume:,} | {x.thermal_records} |" for x in f.itertuples()]

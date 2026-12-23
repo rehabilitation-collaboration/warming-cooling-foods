@@ -2,7 +2,7 @@
 
 It removed kept pairs from the main model and added pairs that had been left out, at the rates of disagreement between
 the author and the screening. The author judged by four criteria. The screening also kept reviews and combined
-interventions, which the author had not been told. The rates therefore mix screening error with a difference in rules,
+interventions, which the instructions to the author did not mention. The rates therefore mix screening error with a difference in rules,
 and the analysis does not show the effect of screening error. It is kept here for the record.
 Run from the repository root: python -I v2/dropped_analysis.py. Writes v2/results/dropped_analysis.json."""
 import json
@@ -49,7 +49,7 @@ def screening_error(f, sc, beta, missed, n=DRAWS, fixed=None):
 
 text = {"dtype": str, "keep_default_na": False}
 sc, f = pd.read_csv("data/screening.csv", **text), M["frame"](M["TIER_ORG"])
-v = M["reading_summary"](pd.read_csv("v2/reading.csv", **text), sc)
+v = M["reading_summary"](pd.read_csv("v2/reading.csv", **text), sc, f, pd.read_csv("v2/energy_only.csv", **text))
 beta = {g: (v[g]["yes"] + .5, v[g]["n"] - v[g]["yes"] + .5) for g in GROUPS}
 out = {"disagreement_found": screening_error(f, sc, beta, False), "with_assumed_misses": screening_error(f, sc, beta, True)}
 (HERE / "results" / "dropped_analysis.json").write_text(json.dumps(out, indent=1) + "\n")

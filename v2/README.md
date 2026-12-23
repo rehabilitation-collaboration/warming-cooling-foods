@@ -50,5 +50,4 @@ reason is at its top.
 - `data/screening.csv` also keeps reviews (`review`) and combined interventions (`confounded`) in `sublabels`. A mark given by either model
   was kept. The separate marks of the two models are not published.
 - `data/claims.csv` gives one page of the six individual writers the food edamame where the page says ingenmame (kidney
-  beans). The nine main sources are not affected, and the odds ratio with 15 sources is the same to three decimals
-  without this row (1.063). `results/foods.csv` uses the Japanese names of the nine sources.
+  beans). `run.py` leaves this row out. The nine main sources are not affected.

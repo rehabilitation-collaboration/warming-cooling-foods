@@ -26,11 +26,22 @@ GROUPS = {"kept": 40, "first_kept_then_left_out": 30, "left_out_food_without_stu
 EXCEPTIONS = "review|confounded"  # sub-labels of the two kinds of study kept although they do not meet all four criteria
 
 
+def claims():
+    """The published claims without the one row where kidney beans (ingenmame) were given the name of green soybeans."""
+    c = load_claims()
+    wrong = (c.food_en == "edamame") & (c.food_ja == "いんげん豆")
+    if wrong.sum() != 1:
+        raise ValueError("claims.csv does not hold the one wrong row for edamame")
+    return c[~wrong]
+
+
 def frame(tier):
-    """Foods of a source set with the number of sources that call each one warming or cooling (neutral not counted)."""
-    f = prepare_scatter_data(load_claims(), load_sources(), _read_counts(), max_tier=tier)
-    a = aggregate_axis_a(load_claims(), load_sources(), max_tier=tier).set_index("food_key")
-    f["n_sources"] = f.food_key.map(a.n_warm + a.n_cool).astype(int)
+    """Foods of a source set with the number of sources that call each one warming or cooling (neutral not counted).
+    A source that lists a food as both counts once."""
+    c, sources = claims(), load_sources()
+    f = prepare_scatter_data(c, sources, _read_counts(), max_tier=tier)
+    used = c[c.source_id.isin(sources[sources.tier <= tier].source_id) & c.direction.isin(["warm", "cool"])]
+    f["n_sources"] = f.food_key.map(used.groupby("food_key").source_id.nunique()).fillna(0).astype(int)
     return f[f.n_sources > 0].reset_index(drop=True)
 
 
@@ -51,7 +62,7 @@ def wilson(k, n):
     return c - h, c + h
 
 
-def reading_summary(r, sc):
+def reading_summary(r, sc, f, energy):
     if set(r.author_answer) - {"yes", "no", "unclear"} or r.duplicated(["food_key", "pmid"]).any():
         raise ValueError("reading.csv has an empty or unknown answer, or a pair twice")
     if r.group.value_counts().to_dict() != GROUPS:
@@ -63,6 +74,8 @@ def reading_summary(r, sc):
             "left_out_food_without_study": (label.final_label == "exclude") & ~label.food_key.isin(studied)}
     if not all(fits[g][label.group == g].all() for g in GROUPS):
         raise ValueError("reading.csv puts a pair in a group that does not fit its screening label")
+    if not set(r[r.group != "first_kept_then_left_out"].food_key) <= set(f.food_key):
+        raise ValueError("a pair of a group drawn from the nine sources has a food that they do not list")
     out = {"n": len(r), "same_as_model": int((r.author_answer == r.model_answer).sum()),
            "with_other_material": int((r.other_material_cited == "yes").sum())}
     exception = label.sublabels.str.contains(EXCEPTIONS)
@@ -77,6 +90,13 @@ def reading_summary(r, sc):
                   "foods": int(x.food_key.nunique()), "most_from_one_food": int(x.food_key.value_counts().iloc[0])}
     found = r[(r.group == "first_kept_then_left_out") & (r.author_answer == "yes")]
     out["first_kept_of_studied_foods"] = int(r[r.group == "first_kept_then_left_out"].food_key.isin(studied).sum())
+    out["first_kept_zero_food_pairs"] = out["first_kept_then_left_out"]["n"] - out["first_kept_of_studied_foods"]
+    single, read_foods = set(f[f.l2_screened == 1].food_key), set(r.food_key)
+    out["single_study_foods_read"] = len(single & set(r[kept].food_key))
+    out["foods_with_study_read"] = len(read_foods & set(f[f.l2_screened > 0].food_key))
+    out["foods_without_study_read"] = len(read_foods & set(f[f.l2_screened == 0].food_key))
+    e = r[kept].merge(energy[["food_key", "pmid"]], on=["food_key", "pmid"])
+    out["energy_only"] = {"n": len(e), "yes": int((e.author_answer == "yes").sum())}
     out["found_foods_without_study"] = int((~found.food_key.isin(studied)).sum())
     return out
 
@@ -90,6 +110,8 @@ def flow(f, sc, kept, energy, main):
             raise ValueError(f"the screening file and {column} differ for a food")
     third, both = pd.read_csv("data/screening_thirdpass.csv", dtype=str), sc[(sc.coder1 == "include") & (sc.coder2 == "include")]
     none, listed = f[f.l2_screened == 0], f[f.n_sources >= 3]
+    share = lambda a, b: float((f[f.n_sources.between(a, b)].l2_screened > 0).mean())  # noqa: E731
+    top = listed[listed.l2_screened == 0].sort_values(["n_sources", "food_key"], ascending=[False, True]).food_key[:4].tolist()
     a = main["adjusted"]
     return {"queried_foods": len(counts), "records_all": len(everything), "records_main": len(s), "pairs": len(k),
             "pmids": int(k.pmid.nunique()), "labels_differed": int((everything.coder1 != everything.coder2).sum()),
@@ -106,13 +128,14 @@ def flow(f, sc, kept, energy, main):
             "l1_median": float(f.l1.median()), "l1_max": int(f.l1.max()), "sources_median": float(f.n_sources.median()),
             "sources_max": int(f.n_sources.max()), "one_source": int((f.n_sources == 1).sum()),
             "one_source_study": int(((f.n_sources == 1) & (f.l2_screened > 0)).sum()),
+            "share_3_4": share(3, 4), "share_5_9": share(5, 9), "listed3_zero_top": ", ".join(top[:3]) + " and " + top[3],
             "nine_lo": a["or_lo"] ** 8, "nine_hi": a["or_hi"] ** 8}
 
 
 def food_table():
     """All foods of the main set: sources, literature volume, records found by the thermal search and kept pairs."""
-    f, a = frame(TIER_ORG), aggregate_axis_a(load_claims(), load_sources(), max_tier=TIER_ORG).set_index("food_key")
-    c = load_claims()
+    f, a = frame(TIER_ORG), aggregate_axis_a(claims(), load_sources(), max_tier=TIER_ORG).set_index("food_key")
+    c = claims()
     c = c[c.source_id.isin(load_sources().query("tier == @TIER_ORG").source_id)]
     f["food_ja"] = f.food_key.map(c.groupby("food_en").food_ja.agg(lambda x: x.mode()[0]))
     if f.food_ja.isna().any():
@@ -134,7 +157,7 @@ def compute():
     rest = kept[[x not in out for x in zip(kept.food_key, kept.pmid)]]
     if len(kept) - len(rest) != len(energy):
         raise ValueError("energy_only.csv lists a pair that was not kept")
-    v = reading_summary(reading, sc)
+    v = reading_summary(reading, sc, f9, energy)
     main = model(f9, kept.food_key.value_counts())
     r = {"main": main, "sources_15": model(f15, kept.food_key.value_counts()),
          "without_energy_only": model(f9, rest.food_key.value_counts()),
