@@ -112,6 +112,8 @@ def flow(f, sc, kept, energy, main):
     none, listed = f[f.l2_screened == 0], f[f.n_sources >= 3]
     share = lambda a, b: float((f[f.n_sources.between(a, b)].l2_screened > 0).mean())  # noqa: E731
     top = listed[listed.l2_screened == 0].sort_values(["n_sources", "food_key"], ascending=[False, True]).food_key[:4].tolist()
+    first = s[s.food_key.isin(none.food_key) & ((s.coder1 == "include") | (s.coder2 == "include"))]
+    names = sorted(set(first.food_key) & set(listed.food_key))
     a = main["adjusted"]
     return {"queried_foods": len(counts), "records_all": len(everything), "records_main": len(s), "pairs": len(k),
             "pmids": int(k.pmid.nunique()), "labels_differed": int((everything.coder1 != everything.coder2).sum()),
@@ -123,6 +125,10 @@ def flow(f, sc, kept, energy, main):
             "constituent": int(k.sublabels.str.contains("constituent").sum()), "one_pair_foods": int((f.l2_screened == 1).sum()),
             **{f"l1_median_{a}_{b}": float(f[f.n_sources.between(a, b)].l1.median()) for a, b in ((1, 1), (2, 2), (3, 4), (5, 9))},
             "both_kept": len(both), "both_kept_left_out": int((both.final_label == "exclude").sum()),
+            "first_kept_zero_foods": int(first.food_key.nunique()), "first_kept_zero_pairs": len(first),
+            "first_kept_listed3": ", ".join(names[:-1]) + " and " + names[-1],
+            "third_wrong": int((third.third_verdict == "include-candidate").sum()),
+            "third_unsure": int((third.third_verdict == "uncertain").sum()),
             "third_records": len(third), "third_foods": int(third.food_key.nunique()),
             "third_kept": int((third.author_ruling == "include").sum()),
             "l1_median": float(f.l1.median()), "l1_max": int(f.l1.max()), "sources_median": float(f.n_sources.median()),
@@ -159,9 +165,11 @@ def compute():
         raise ValueError("energy_only.csv lists a pair that was not kept")
     v = reading_summary(reading, sc, f9, energy)
     main = model(f9, kept.food_key.value_counts())
+    any_model = sc[(sc.final_label == "include") | (sc.coder1 == "include") | (sc.coder2 == "include")]
     r = {"main": main, "sources_15": model(f15, kept.food_key.value_counts()),
          "without_energy_only": model(f9, rest.food_key.value_counts()),
-         "without_reviews_combined": model(f9, kept[~kept.sublabels.str.contains(EXCEPTIONS)].food_key.value_counts())}
+         "without_reviews_combined": model(f9, kept[~kept.sublabels.str.contains(EXCEPTIONS)].food_key.value_counts()),
+         "with_first_kept": model(f9, any_model.food_key.value_counts())}
     return {**r, "flow": flow(f9, sc, kept, energy, main), "reading": v}
 
 

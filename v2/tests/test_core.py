@@ -30,6 +30,8 @@ for bad in (reading.assign(author_answer=""), pd.concat([reading, reading.head(1
     except ValueError:
         continue
     raise AssertionError("an empty answer, a repeated pair or a wrong group must stop the run")
+r = M["compute"]()
+assert r["main"]["zero_foods"] - r["with_first_kept"]["zero_foods"] == r["flow"]["first_kept_zero_foods"] == 12, "foods that change"
 lo, hi = M["wilson"](32, 40)
 assert (round(lo, 3), round(hi, 3)) == (0.652, 0.895), "Wilson interval"
 print("all checks passed")

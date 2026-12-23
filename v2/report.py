@@ -31,7 +31,8 @@ def table2():
     rows = ["| Analysis | Foods | Foods with no study | Odds ratio, adjusted (95% CI) | Odds ratio, unadjusted (95% CI) |", "|---" * 5 + "|"]
     for k, name in (("main", "Main analysis, 9 sources"), ("sources_15", "15 sources"),
                     ("without_energy_only", "Without studies that name energy expenditure or metabolism only"),
-                    ("without_reviews_combined", "Without reviews and combined interventions")):
+                    ("without_reviews_combined", "Without reviews and combined interventions"),
+                    ("with_first_kept", "With every pair that a model had first kept")):
         rows.append(f"| {name} | {R[k]['foods']} | {R[k]['zero_foods']} | {ci(R[k]['adjusted'])} | {ci(R[k]['unadjusted'])} |")
     return rows
 

@@ -103,6 +103,32 @@
    "or_hi": 2.7309113953856627
   }
  },
+ "with_first_kept": {
+  "foods": 145,
+  "studies": 538,
+  "zero_foods": 84,
+  "adjusted": {
+   "beta": 0.012706815931572841,
+   "p": 0.8973973666835995,
+   "or": 1.012787890553296,
+   "or_lo": 0.8349114670563614,
+   "or_hi": 1.2285605740544365
+  },
+  "unadjusted": {
+   "beta": 0.25012085835270814,
+   "p": 0.0037314563496473924,
+   "or": 1.2841806112625291,
+   "or_lo": 1.084455044231703,
+   "or_hi": 1.5206899088296875
+  },
+  "volume": {
+   "beta": 0.6900089624231726,
+   "p": 2.384847073368037e-07,
+   "or": 1.9937334018454498,
+   "or_lo": 1.534567251226657,
+   "or_hi": 2.590289134905514
+  }
+ },
  "flow": {
   "queried_foods": 190,
   "records_all": 12732,
@@ -127,6 +153,11 @@
   "l1_median_5_9": 3898.0,
   "both_kept": 385,
   "both_kept_left_out": 114,
+  "first_kept_zero_foods": 12,
+  "first_kept_zero_pairs": 17,
+  "first_kept_listed3": "brown rice, onion and pumpkin",
+  "third_wrong": 4,
+  "third_unsure": 9,
   "third_records": 1719,
   "third_foods": 70,
   "third_kept": 1,
