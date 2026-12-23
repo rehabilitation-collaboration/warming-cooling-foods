@@ -22,7 +22,7 @@ from src.definitions import TIER_INDIVIDUAL, TIER_ORG  # noqa: E402
 from src.gap_models import prepare_model_frame, presence_logit  # noqa: E402
 
 Z = 1.959963984540054
-GROUPS = ("kept", "first_kept_then_left_out", "left_out_food_without_study")
+GROUPS = {"kept": 40, "first_kept_then_left_out": 30, "left_out_food_without_study": 30}  # pairs read in each group
 EXCEPTIONS = "review|confounded"  # sub-labels of the two kinds of study kept although they do not meet all four criteria
 
 
@@ -54,12 +54,14 @@ def wilson(k, n):
 def reading_summary(r, sc):
     if set(r.author_answer) - {"yes", "no", "unclear"} or r.duplicated(["food_key", "pmid"]).any():
         raise ValueError("reading.csv has an empty or unknown answer, or a pair twice")
+    if r.group.value_counts().to_dict() != GROUPS:
+        raise ValueError("reading.csv does not have the planned number of pairs in each group")
     out = {"n": len(r), "same_as_model": int((r.author_answer == r.model_answer).sum()),
            "with_other_material": int((r.other_material_cited == "yes").sum())}
     exception = r.merge(sc, on=["food_key", "pmid"], how="left", validate="one_to_one").sublabels.str.contains(EXCEPTIONS)
     kept = r.group == "kept"
     parts = {"kept": kept, "kept_ordinary": kept & ~exception, "kept_exceptions": kept & exception,
-             **{g: r.group == g for g in GROUPS[1:]}}
+             **{g: r.group == g for g in list(GROUPS)[1:]}}
     for g, rows in parts.items():
         x = r[rows]
         n, yes, no = len(x), int((x.author_answer == "yes").sum()), int((x.author_answer == "no").sum())
@@ -68,6 +70,7 @@ def reading_summary(r, sc):
                   "foods": int(x.food_key.nunique()), "most_from_one_food": int(x.food_key.value_counts().iloc[0])}
     found = r[(r.group == "first_kept_then_left_out") & (r.author_answer == "yes")]
     studied = set(sc[sc.final_label == "include"].food_key)
+    out["first_kept_of_studied_foods"] = int(r[r.group == "first_kept_then_left_out"].food_key.isin(studied).sum())
     out["found_foods_without_study"] = int((~found.food_key.isin(studied)).sum())
     return out
 
@@ -89,6 +92,8 @@ def flow(f, sc, kept, energy, main):
             "zero_no_record": int((none.l2_raw == 0).sum()), "zero_all_left_out": int((none.l2_raw > 0).sum()),
             "listed3": len(listed), "listed3_zero": int((listed.l2_screened == 0).sum()),
             "reviews": int(k.sublabels.str.contains("review").sum()), "combined": int(k.sublabels.str.contains("confounded").sum()),
+            "constituent": int(k.sublabels.str.contains("constituent").sum()), "one_pair_foods": int((f.l2_screened == 1).sum()),
+            **{f"l1_median_{a}_{b}": float(f[f.n_sources.between(a, b)].l1.median()) for a, b in ((1, 1), (2, 2), (3, 4), (5, 9))},
             "both_kept": len(both), "both_kept_left_out": int((both.final_label == "exclude").sum()),
             "third_records": len(third), "third_foods": int(third.food_key.nunique()),
             "third_kept": int((third.author_ruling == "include").sum()),
@@ -96,6 +101,16 @@ def flow(f, sc, kept, energy, main):
             "sources_max": int(f.n_sources.max()), "one_source": int((f.n_sources == 1).sum()),
             "one_source_study": int(((f.n_sources == 1) & (f.l2_screened > 0)).sum()),
             "nine_lo": a["or_lo"] ** 8, "nine_hi": a["or_hi"] ** 8}
+
+
+def food_table():
+    """All foods of the main set: sources, literature volume, records found by the thermal search and kept pairs."""
+    f, a = frame(TIER_ORG), aggregate_axis_a(load_claims(), load_sources(), max_tier=TIER_ORG).set_index("food_key")
+    t = f.assign(sources_warming=f.food_key.map(a.n_warm), sources_cooling=f.food_key.map(a.n_cool))
+    t = t.rename(columns={"food_key": "food", "n_sources": "sources", "l1": "literature_volume",
+                          "l2_raw": "thermal_records", "l2_screened": "kept_pairs"})
+    cols = ["food", "food_ja", "sources", "sources_warming", "sources_cooling", "literature_volume", "thermal_records", "kept_pairs"]
+    return t[cols].astype({c: int for c in cols[2:]}).sort_values(["sources", "food"], ascending=[False, True])
 
 
 def compute():
@@ -118,4 +133,5 @@ def compute():
 
 if __name__ == "__main__":
     Path("v2/results/results.json").write_text(json.dumps(compute(), indent=1) + "\n")
-    print("wrote v2/results/results.json")
+    food_table().to_csv("v2/results/foods.csv", index=False, lineterminator="\n")
+    print("wrote v2/results/results.json and foods.csv")

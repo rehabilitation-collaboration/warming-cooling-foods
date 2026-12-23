@@ -119,6 +119,12 @@
   "listed3_zero": 24,
   "reviews": 27,
   "combined": 58,
+  "constituent": 101,
+  "one_pair_foods": 16,
+  "l1_median_1_1": 306.0,
+  "l1_median_2_2": 1749.0,
+  "l1_median_3_4": 4491.0,
+  "l1_median_5_9": 3898.0,
   "both_kept": 385,
   "both_kept_left_out": 114,
   "third_records": 1719,
@@ -192,6 +198,7 @@
    "foods": 14,
    "most_from_one_food": 11
   },
+  "first_kept_of_studied_foods": 28,
   "found_foods_without_study": 0
  }
 }

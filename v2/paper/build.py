@@ -27,6 +27,7 @@ FORMATS = {
     "f1": lambda v: f"{v:.1f}",
     "pct1": lambda v: f"{100 * v:.1f}",
     "peq": lambda v: "< 0.001" if v < 0.001 else f"= {v:.3f}",
+    "none": lambda v: "none" if v == 0 else f"{int(v):,}",
     "s": str,
 }
 

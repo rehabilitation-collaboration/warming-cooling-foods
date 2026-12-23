@@ -7,7 +7,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 M = runpy.run_path(str(HERE / "run.py"), run_name="v2")
-np = M["np"]
+import numpy as np  # noqa: E402
 from scipy import stats  # noqa: E402
 
 DRAWS, SEED = 1000, 20261218

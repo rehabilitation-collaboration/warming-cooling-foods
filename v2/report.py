@@ -30,10 +30,17 @@ def table2():
     ci = lambda t: f"{t['or']:.3f} ({t['or_lo']:.3f} to {t['or_hi']:.3f})"  # noqa: E731
     rows = ["| Analysis | Foods | Foods with no study | Odds ratio, adjusted (95% CI) | Odds ratio, unadjusted (95% CI) |", "|---" * 5 + "|"]
     for k, name in (("main", "Main analysis, 9 sources"), ("sources_15", "15 sources"),
-                    ("without_energy_only", "Without studies whose only thermal outcome was energy expenditure"),
+                    ("without_energy_only", "Without studies that name energy expenditure or metabolism only"),
                     ("without_reviews_combined", "Without reviews and combined interventions")):
         rows.append(f"| {name} | {R[k]['foods']} | {R[k]['zero_foods']} | {ci(R[k]['adjusted'])} | {ci(R[k]['unadjusted'])} |")
     return rows
+
+
+def table3():
+    f = M["pd"].read_csv(OUT / "foods.csv")
+    f = f[(f.sources >= 3) & (f.kept_pairs == 0)]
+    rows = ["| Food | Sources: warming | Sources: cooling | Literature volume | Records in the thermal search |", "|---" * 5 + "|"]
+    return rows + [f"| {x.food} | {x.sources_warming} | {x.sources_cooling} | {x.literature_volume:,} | {x.thermal_records} |" for x in f.itertuples()]
 
 
 def figure1():
@@ -55,5 +62,6 @@ def figure1():
 if __name__ == "__main__":
     (OUT / "table1.md").write_text("\n".join(table1()) + "\n")
     (OUT / "table2.md").write_text("\n".join(table2()) + "\n")
+    (OUT / "table3.md").write_text("\n".join(table3()) + "\n")
     figure1()
-    print("wrote table1.md, table2.md and figure1.png")
+    print("wrote table1.md, table2.md, table3.md and figure1.png")

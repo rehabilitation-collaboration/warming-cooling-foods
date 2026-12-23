@@ -13,12 +13,13 @@ assert fewer["zero_foods"] == main["zero_foods"] + 1 and fewer["studies"] == mai
 v = M["reading_summary"](reading, sc)
 assert v["kept"]["yes"] >= 32 and v["left_out_food_without_study"]["yes"] <= 1, "rule set before the reading"
 assert v["kept_ordinary"]["n"] + v["kept_exceptions"]["n"] == v["kept"]["n"] == 40, "types add up"
-for bad in (reading.assign(author_answer=""), pd.concat([reading, reading.head(1)])):
+one_group_empty = reading.assign(group=[""] + list(reading.group[1:]))
+for bad in (reading.assign(author_answer=""), pd.concat([reading, reading.head(1)]), one_group_empty):
     try:
         M["reading_summary"](bad, sc)
     except ValueError:
         continue
-    raise AssertionError("an empty answer or a repeated pair must stop the run")
+    raise AssertionError("an empty answer, a repeated pair or an empty group must stop the run")
 lo, hi = M["wilson"](32, 40)
 assert (round(lo, 3), round(hi, 3)) == (0.652, 0.895), "Wilson interval"
 print("all checks passed")

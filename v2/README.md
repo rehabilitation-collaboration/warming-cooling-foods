@@ -17,7 +17,8 @@ python -I v2/report.py
 python -I v2/paper/build.py
 ```
 
-`run.py` writes the results to `results/results.json`. `report.py` makes the tables from it, and the figure from the
+`run.py` writes the results to `results/results.json`. It also writes `results/foods.csv`,
+with one row per food. `report.py` makes the tables from these files, and the figure from the
 same published data. `random_check.py` gives the reason for withdrawing the claim that screening decided the result.
 `paper/build.py` fills these numbers into `paper/template.md` and writes the manuscript and its PDF. Numbers about how
 the first version was made (such as 201 of 380 abstracts, or the author's check of the sources) come from its records
