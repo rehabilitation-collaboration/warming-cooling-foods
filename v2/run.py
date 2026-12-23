@@ -18,7 +18,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from src.analysis import _read_counts, prepare_scatter_data  # noqa: E402
-from src.claim_mapping import load_claims, load_sources  # noqa: E402
+from src.claim_mapping import aggregate_axis_a, load_claims, load_sources  # noqa: E402
 from src.definitions import TIER_INDIVIDUAL, TIER_ORG  # noqa: E402
 from src.gap_models import prepare_model_frame, presence_logit  # noqa: E402
 
@@ -27,9 +27,11 @@ GROUPS = ("kept", "first_kept_then_left_out", "left_out_food_without_study")
 
 
 def frame(tier):
-    """Foods of a source set, without foods described only as neutral."""
+    """Foods of a source set with the number of sources that call each one warming or cooling (neutral not counted)."""
     f = prepare_scatter_data(load_claims(), load_sources(), _read_counts(), max_tier=tier)
-    return f[f.direction != "neutral"].reset_index(drop=True)
+    a = aggregate_axis_a(load_claims(), load_sources(), max_tier=tier).set_index("food_key")
+    f["n_sources"] = f.food_key.map(a.n_warm + a.n_cool).astype(int)
+    return f[f.n_sources > 0].reset_index(drop=True)
 
 
 def model(f, counts):
@@ -50,6 +52,8 @@ def wilson(k, n):
 
 
 def reading_summary(r):
+    if set(r.author_answer) - {"yes", "no", "unclear"} or r.duplicated(["food_key", "pmid"]).any():
+        raise ValueError("reading.csv has an empty or unknown answer, or a pair twice")
     out = {"n": len(r), "same_as_model": int((r.author_answer == r.model_answer).sum()),
            "with_other_material": int((r.other_material_cited == "yes").sum())}
     for g in GROUPS:
@@ -57,6 +61,8 @@ def reading_summary(r):
         n, yes, no = len(x), int((x.author_answer == "yes").sum()), int((x.author_answer == "no").sum())
         k = yes if g == "kept" else no
         lo, hi = wilson(k, n)
+        out[g + "_foods"] = int(x.food_key.nunique())
+        out[g + "_most_from_one_food"] = int(x.food_key.value_counts().iloc[0])
         out[g] = {"n": n, "yes": yes, "no": no, "unclear": n - yes - no, "agree": k, "share": k / n, "lo": lo, "hi": hi}
     return out
 
@@ -95,14 +101,25 @@ def flow(f, sc, kept, energy, main):
     counts = _read_counts()
     k, s = kept[kept.food_key.isin(f.food_key)], sc[sc.food_key.isin(f.food_key)]
     everything = sc[sc.food_key.isin(counts.food_key)]
-    if len(s) != int(f.l2_raw.sum()) or len(k) != main["studies"]:
-        raise ValueError("the screening file and the counts do not agree")
+    for column, x in (("l2_raw", s), ("l2_screened", k)):
+        if (f.set_index("food_key")[column].astype(int) != x.food_key.value_counts().reindex(f.food_key).fillna(0).astype(int)).any():
+            raise ValueError(f"the screening file and {column} differ for a food")
+    third, both = pd.read_csv("data/screening_thirdpass.csv", dtype=str), sc[(sc.coder1 == "include") & (sc.coder2 == "include")]
+    none, listed = f[f.l2_screened == 0], f[f.n_sources >= 3]
     a = main["adjusted"]
     return {"queried_foods": len(counts), "records_all": len(everything), "records_main": len(s), "pairs": len(k),
             "pmids": int(k.pmid.nunique()), "labels_differed": int((everything.coder1 != everything.coder2).sum()),
             "energy_only": int(energy.food_key.isin(f.food_key).sum()), "with_study": main["foods"] - main["zero_foods"],
-            "zero_share": main["zero_foods"] / main["foods"], "sources_median": float(f.n_sources.median()),
+            "zero_share": main["zero_foods"] / main["foods"],
+            "zero_no_record": int((none.l2_raw == 0).sum()), "zero_all_left_out": int((none.l2_raw > 0).sum()),
+            "listed3": len(listed), "listed3_zero": int((listed.l2_screened == 0).sum()),
+            "reviews": int(k.sublabels.str.contains("review").sum()), "combined": int(k.sublabels.str.contains("confounded").sum()),
+            "both_kept": len(both), "both_kept_left_out": int((both.final_label == "exclude").sum()),
+            "third_records": len(third), "third_foods": int(third.food_key.nunique()),
+            "third_kept": int((third.author_ruling == "include").sum()),
+            "l1_median": float(f.l1.median()), "l1_max": int(f.l1.max()), "sources_median": float(f.n_sources.median()),
             "sources_max": int(f.n_sources.max()), "one_source": int((f.n_sources == 1).sum()),
+            "one_source_study": int(((f.n_sources == 1) & (f.l2_screened > 0)).sum()),
             "nine_lo": a["or_lo"] ** 8, "nine_hi": a["or_hi"] ** 8}
 
 
@@ -121,9 +138,13 @@ def compute():
     main = model(f9, kept.food_key.value_counts())
     r = {"main": main, "sources_15": model(f15, kept.food_key.value_counts()),
          "without_energy_only": model(f9, rest.food_key.value_counts()),
-         "screening_error_none_missed": screening_error(f9, sc, beta, False),
-         "screening_error_some_missed": screening_error(f9, sc, beta, True)}
-    return {**r, "flow": flow(f9, sc, kept, energy, main), "reading": v}
+         "without_reviews_combined": model(f9, kept[~kept.sublabels.str.contains("review|confounded")].food_key.value_counts()),
+         "error_found": screening_error(f9, sc, beta, False), "error_found_and_missed": screening_error(f9, sc, beta, True)}
+    pools_ = r["error_found"]["pool_sizes"]
+    fl = flow(f9, sc, kept, energy, main)
+    fl["pool_kept"], fl["pool_first"], fl["pool_rest"] = pools_
+    fl["not_in_pools"] = fl["records_main"] - sum(pools_)
+    return {**r, "flow": fl, "reading": v}
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 id,group,food_key,pmid,author_answer,model_answer,other_material_cited
 V001,left_out_food_without_study,onion,25542303,no,no,no
 V002,first_kept_then_left_out,chili pepper,22079580,no,no,no
-V003,first_kept_then_left_out,green tea,10702779,no,no,no
+V003,first_kept_then_left_out,green tea,10702779,no,no,yes
 V004,kept,white sugar,16822824,yes,yes,no
 V005,left_out_food_without_study,bitter melon,27538854,no,no,no
 V006,left_out_food_without_study,lamb,38884713,no,no,no

@@ -11,12 +11,16 @@ From the repository root, with Python 3.14.3 and the packages in `v2/requirement
 ```
 python -I v2/tests/test_core.py
 python -I v2/run.py
+python -I v2/random_check.py
 python -I v2/report.py
 python -I v2/paper/build.py
 ```
 
-`run.py` writes every number to `results/results.json`. `report.py` makes the tables and the figure from it.
-`paper/build.py` fills the numbers into `paper/template.md` and writes the manuscript and its PDF.
+`run.py` writes the results to `results/results.json`. `report.py` makes the tables from it, and the figure from the
+same published data. `random_check.py` gives the reason for withdrawing the claim that screening decided the result.
+`paper/build.py` fills these numbers into `paper/template.md` and writes the manuscript and its PDF. Numbers about how
+the first version was made (such as 201 of 380 abstracts, or the author's check of the sources) come from its records
+and are typed in the template.
 
 ## Inputs
 
@@ -34,4 +38,8 @@ python -I v2/paper/build.py
   190 foods searched. `data/screening_protocol.md` gives 12 confirmed records; the article gave 11.
 - `requirements.txt` lists beautifulsoup4 4.15.0, lxml 6.1.1, requests 2.34.2 and pytest 9.1.1. The versions used were
   4.14.3, 6.0.2, 2.32.5 and 9.0.2.
-- Where these files say that the author adjudicated or labelled records by hand, a language model did so.
+- Where these files say that the author adjudicated or labelled records by hand, a language model did so. The author
+  approved the decisions and read some records.
+- `data/coding_protocol.md` names the nine sources as the main set from 3 August 2026. The analysis plan of 7 August,
+  which is not in the repository, used all 15, and the main set was changed to the nine after estimates had been seen.
+- `data/screening.csv` also keeps reviews (`review`) and combined interventions (`confounded`) in `sublabels`.

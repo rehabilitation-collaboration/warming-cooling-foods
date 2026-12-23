@@ -28,12 +28,13 @@ def table1():
 def table2():
     ci = lambda t: f"{t['or']:.3f} ({t['or_lo']:.3f} to {t['or_hi']:.3f})"  # noqa: E731
     q = lambda x, d: f"{x[0]:.{d}f} ({x[1]:.{d}f} to {x[2]:.{d}f})"  # noqa: E731
-    rows = ["| Analysis | Foods | Foods with no study | Odds ratio, adjusted (95% CI) | Odds ratio, unadjusted (95% CI) |", "|---" * 5 + "|"]
+    rows = ["| Analysis | Foods | Foods with no study | Odds ratio, adjusted (95% interval) | Odds ratio, unadjusted (95% interval) |", "|---" * 5 + "|"]
     for k, name in (("main", "Main analysis, 9 sources"), ("sources_15", "15 sources"),
-                    ("without_energy_only", "Without studies of energy expenditure only")):
+                    ("without_energy_only", "Without studies of energy expenditure only"),
+                    ("without_reviews_combined", "Without reviews and combined interventions")):
         rows.append(f"| {name} | {R[k]['foods']} | {R[k]['zero_foods']} | {ci(R[k]['adjusted'])} | {ci(R[k]['unadjusted'])} |")
-    for k, name in (("screening_error_none_missed", "Screening error, none missed in foods with no study"),
-                    ("screening_error_some_missed", "Screening error, some may be missed in foods with no study")):
+    for k, name in (("error_found", "Screening error at the rates found in the reading"),
+                    ("error_found_and_missed", "Same, plus assumed misses in foods with no study")):
         rows.append(f"| {name} | {R['main']['foods']} | {q(R[k]['zero_foods'], 0)} | {q(R[k]['or_with_sampling_error'], 3)} | not computed |")
     return rows
 
