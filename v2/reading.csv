@@ -1,0 +1,101 @@
+id,group,food_key,pmid,author_answer,model_answer,other_material_cited
+V001,left_out_food_without_study,onion,25542303,no,no,no
+V002,first_kept_then_left_out,chili pepper,22079580,no,no,no
+V003,first_kept_then_left_out,green tea,10702779,no,no,no
+V004,kept,white sugar,16822824,yes,yes,no
+V005,left_out_food_without_study,bitter melon,27538854,no,no,no
+V006,left_out_food_without_study,lamb,38884713,no,no,no
+V007,left_out_food_without_study,oyster,2708291,no,no,no
+V008,left_out_food_without_study,tuna,9747521,no,no,no
+V009,kept,cocoa,40190744,yes,yes,no
+V010,first_kept_then_left_out,apple,32731478,no,no,no
+V011,first_kept_then_left_out,milk,11676025,yes,no,yes
+V012,kept,green tea,23627832,no,yes,no
+V013,first_kept_then_left_out,oolong tea,20142827,no,no,no
+V014,left_out_food_without_study,sesame,41899463,no,no,no
+V015,left_out_food_without_study,lamb,9676621,no,no,no
+V016,first_kept_then_left_out,milk,37469998,yes,no,yes
+V017,left_out_food_without_study,eel,1795182,no,no,no
+V018,first_kept_then_left_out,green tea,26421678,no,no,no
+V019,first_kept_then_left_out,ginger,41515256,no,no,no
+V020,first_kept_then_left_out,soybean,1402476,no,no,no
+V021,left_out_food_without_study,eel,22616879,no,no,no
+V022,first_kept_then_left_out,garlic,31518044,no,no,no
+V023,left_out_food_without_study,lamb,32582589,no,no,no
+V024,first_kept_then_left_out,milk,19933725,no,no,no
+V025,kept,milk,27180680,yes,yes,no
+V026,left_out_food_without_study,octopus,32843966,no,no,no
+V027,left_out_food_without_study,crab,7500003,no,no,no
+V028,kept,green tea,28275131,yes,yes,no
+V029,kept,salt,27714955,yes,yes,no
+V030,kept,white sugar,2276854,yes,yes,no
+V031,left_out_food_without_study,eel,27766150,no,no,no
+V032,kept,cheese,20613890,no,no,no
+V033,kept,green tea,30414469,no,no,no
+V034,first_kept_then_left_out,grape,36401399,no,no,no
+V035,kept,green tea,25740906,yes,yes,no
+V036,first_kept_then_left_out,coffee,30488978,no,no,no
+V037,kept,honey,21504975,yes,yes,no
+V038,left_out_food_without_study,lamb,1250646,no,no,no
+V039,kept,green tea,16176615,yes,yes,yes
+V040,kept,pepper,23021155,yes,yes,no
+V041,left_out_food_without_study,peach,38557987,no,no,no
+V042,left_out_food_without_study,cucumber,30901348,no,no,no
+V043,left_out_food_without_study,lamb,42071915,no,no,no
+V044,first_kept_then_left_out,cocoa,27849355,no,no,no
+V045,kept,white sugar,8315557,yes,yes,no
+V046,first_kept_then_left_out,flaxseed oil,18761778,no,no,no
+V047,kept,beer,12083361,yes,yes,no
+V048,first_kept_then_left_out,green tea,20156466,no,no,no
+V049,kept,coffee,7369170,yes,yes,no
+V050,left_out_food_without_study,walnut,24331619,no,no,no
+V051,first_kept_then_left_out,coffee,39862363,no,no,no
+V052,left_out_food_without_study,miso,3552014,no,no,no
+V053,left_out_food_without_study,lamb,1358476,no,no,no
+V054,left_out_food_without_study,lamb,21960958,no,no,no
+V055,first_kept_then_left_out,beef,12532160,unclear,no,no
+V056,kept,milk,30201853,yes,yes,no
+V057,first_kept_then_left_out,coffee,42365534,no,no,no
+V058,kept,cheese,30249314,yes,yes,no
+V059,first_kept_then_left_out,grape,29119919,no,no,no
+V060,kept,cocoa,38150009,yes,yes,no
+V061,left_out_food_without_study,tuna,22650430,no,no,no
+V062,first_kept_then_left_out,cocoa,36164983,yes,yes,no
+V063,kept,flaxseed oil,22698766,yes,yes,no
+V064,kept,coffee,28675091,yes,yes,no
+V065,kept,milk,3756253,no,no,no
+V066,kept,green tea,16351782,yes,yes,no
+V067,left_out_food_without_study,tuna,34703062,no,no,no
+V068,kept,lotus root,24045789,yes,yes,no
+V069,left_out_food_without_study,eggplant,40753368,no,no,no
+V070,left_out_food_without_study,lamb,6664251,no,no,no
+V071,kept,chili pepper,8926537,yes,yes,no
+V072,kept,white sugar,9131312,unclear,yes,no
+V073,kept,salt,25729305,yes,yes,yes
+V074,kept,green tea,26856274,no,no,yes
+V075,kept,white sugar,10888287,yes,yes,no
+V076,kept,rapeseed oil,31389518,yes,no,yes
+V077,kept,coffee,11242488,no,yes,no
+V078,first_kept_then_left_out,brown rice,41695112,no,no,no
+V079,first_kept_then_left_out,green tea,37458751,no,no,no
+V080,left_out_food_without_study,eel,8084534,no,no,no
+V081,kept,white sugar,40472198,yes,yes,no
+V082,first_kept_then_left_out,milk,38980698,yes,yes,yes
+V083,kept,potato,9250108,yes,yes,no
+V084,kept,chili pepper,42186269,yes,yes,no
+V085,first_kept_then_left_out,cocoa,30060538,no,no,no
+V086,left_out_food_without_study,oyster,17067635,no,no,no
+V087,kept,cocoa,34055151,yes,yes,no
+V088,kept,salt,36655379,no,no,no
+V089,kept,white sugar,1460188,yes,yes,no
+V090,first_kept_then_left_out,cocoa,16794461,no,no,no
+V091,left_out_food_without_study,lamb,3135563,no,no,no
+V092,first_kept_then_left_out,white wine,20378684,no,no,no
+V093,left_out_food_without_study,lamb,32860700,no,no,no
+V094,first_kept_then_left_out,rapeseed oil,27430386,yes,no,no
+V095,kept,beer,1131767,yes,yes,no
+V096,kept,coffee,29723112,yes,yes,yes
+V097,first_kept_then_left_out,egg,29633621,no,no,no
+V098,first_kept_then_left_out,rapeseed oil,11756059,yes,no,no
+V099,kept,vinegar,34055150,yes,yes,no
+V100,left_out_food_without_study,lamb,759236,no,no,no

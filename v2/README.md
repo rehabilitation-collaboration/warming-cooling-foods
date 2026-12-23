@@ -1,0 +1,37 @@
+# v2: analysis of the replacement version
+
+The first posted version misreported who screened the records (see the notice at the top of the repository README).
+This folder holds the analysis of the version that replaces it. The files outside `v2/` belong to the first version
+and are kept unchanged for the record, except the notice in `README.md`, and `CORRECTIONS.md`.
+
+## Run
+
+From the repository root, with Python 3.14.3 and the packages in `v2/requirements.txt`:
+
+```
+python -I v2/tests/test_core.py
+python -I v2/run.py
+python -I v2/report.py
+python -I v2/paper/build.py
+```
+
+`run.py` writes every number to `results/results.json`. `report.py` makes the tables and the figure from it.
+`paper/build.py` fills the numbers into `paper/template.md` and writes the manuscript and its PDF.
+
+## Inputs
+
+- `data/screening.csv`, `data/claims.csv`, `data/sources.csv`, `data/pubmed_counts.csv` and the model code in `src/`:
+  the published files of the first version. No label was changed.
+- `reading.csv`: the 100 pairs of food and paper read by the author. `group` is what the screening had done with the
+  pair, `author_answer` the author's judgement, `model_answer` the answer of a language model made for this check, and
+  `other_material_cited` whether the answer sheet cites material beyond the title and abstract.
+- `energy_only.csv`: the 53 kept pairs (52 in the main set) whose title and abstract name energy expenditure or
+  metabolism but no other thermal outcome. It was made by a word search in the abstracts, which are not shared.
+
+## Differences between the first version's files and its article
+
+- `data/coding_protocol.md` gives 89.5% for candidates recovered exactly and 175 foods; the article gave 94.0% and
+  190 foods searched. `data/screening_protocol.md` gives 12 confirmed records; the article gave 11.
+- `requirements.txt` lists beautifulsoup4 4.15.0, lxml 6.1.1, requests 2.34.2 and pytest 9.1.1. The versions used were
+  4.14.3, 6.0.2, 2.32.5 and 9.0.2.
+- Where these files say that the author adjudicated or labelled records by hand, a language model did so.
