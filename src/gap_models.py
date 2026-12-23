@@ -111,6 +111,35 @@ def presence_logit(frame: pd.DataFrame, *, adjust_l1: bool = True) -> dict:
     }
 
 
+def leave_one_food_out(frame: pd.DataFrame, *, term: str = "n_sources") -> pd.DataFrame:
+    """Refit the primary model once per food, each time with that food removed.
+
+    An influence check for a frame small enough that one food could carry the
+    estimate: milk, salt and chicken sit two orders of magnitude above the median
+    in L1, so an odds ratio that only holds while one of them is in the frame is
+    not a result. Returns one row per omitted food with the refitted odds ratio
+    and p-value for ``term``, plus its own L1 and L2′ so a large shift can be
+    read against the food that caused it. Non-converged refits are kept with NaN
+    estimates rather than dropped, so the caller counts them.
+    """
+    rows = []
+    for food in frame["food_key"]:
+        reduced = frame[frame["food_key"] != food]
+        res = presence_logit(reduced)
+        t = res["terms"][term] if res.get("converged") else None
+        rows.append(
+            {
+                "omitted": food,
+                "l1": int(frame.loc[frame["food_key"] == food, "l1"].iloc[0]),
+                "l2_screened": int(frame.loc[frame["food_key"] == food, "l2_screened"].iloc[0]),
+                "or": float(t["or"]) if t else float("nan"),
+                "p": float(t["p"]) if t else float("nan"),
+                "converged": bool(res.get("converged")),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
 def predictor_vif(frame: pd.DataFrame) -> dict:
     """Collinearity diagnostic for the primary model's two predictors.
 
@@ -178,6 +207,76 @@ def presence_logit_curve(
     return pd.DataFrame(rows)
 
 
+def presence_logit_l1_forms(frame: pd.DataFrame) -> dict:
+    """SENSITIVITY: refit the primary model under other forms of the L1 adjustment.
+
+    The paper's claim about belief breadth is a claim about what survives
+    adjustment for general literature volume, so the form that adjustment takes
+    belongs to the claim rather than to the diagnostics. A single linear term in
+    log(L1 + 1) assumes the log-odds of having any on-construct study move
+    linearly with it; if they do not, the linear term leaves residual confounding
+    and the adjusted breadth estimate reports the shape of a mis-specified
+    covariate rather than the effect of the covariate.
+
+    Three alternatives are refit, each holding ``n_sources`` as the term of
+    interest and changing only how L1 enters:
+
+    - ``quadratic`` — log(L1 + 1) and its square. The square's own p-value is
+      returned as ``curvature_p``: a null there is evidence for the linear form
+      rather than merely an absence of evidence against it.
+    - ``tertile``   — L1 as indicators for its tertiles, which assumes no shape
+      at all within a tertile and so cannot be led by one.
+    - ``spline``    — a natural (restricted) cubic spline on log(L1 + 1), df=3.
+
+    Each entry carries ``n_params`` because this frame has 50 events: a
+    specification that spends five parameters is being asked for more than the
+    data hold, and the reader should see the cost next to the estimate.
+    Non-convergence is reported, not worked around.
+    """
+    import statsmodels.api as sm
+    from patsy import dmatrix
+
+    y = frame["has_study"].reset_index(drop=True)
+    breadth = frame[["n_sources"]].astype(float).reset_index(drop=True)
+    log_l1 = frame["log_l1"].astype(float).reset_index(drop=True)
+
+    designs: dict[str, pd.DataFrame] = {}
+    designs["quadratic"] = breadth.assign(log_l1=log_l1, log_l1_sq=log_l1**2)
+
+    tertile = pd.qcut(frame["l1"].astype(float), 3, labels=["t1", "t2", "t3"])
+    indicators = pd.get_dummies(tertile, prefix="l1", drop_first=True).astype(float)
+    designs["tertile"] = pd.concat([breadth, indicators.reset_index(drop=True)], axis=1)
+
+    basis = dmatrix("cr(x, df=3) - 1", {"x": log_l1.to_numpy()}, return_type="dataframe")
+    basis.columns = [f"l1_spline{i + 1}" for i in range(basis.shape[1])]
+    designs["spline"] = pd.concat([breadth, basis.reset_index(drop=True)], axis=1)
+
+    out: dict[str, dict] = {}
+    for name, design in designs.items():
+        X = sm.add_constant(design, has_constant="add")
+        try:
+            fit = sm.Logit(y, X).fit(disp=0)
+        except Exception as exc:  # separation / singular design
+            out[name] = {"converged": False, "error": f"{type(exc).__name__}: {exc}"}
+            continue
+        ci = fit.conf_int()
+        entry = {
+            "converged": bool(fit.mle_retvals.get("converged", False)),
+            "n": int(len(frame)),
+            "n_with_study": int(y.sum()),
+            "n_params": int(X.shape[1]),
+            "pseudo_r2": float(fit.prsquared),
+            "or": float(np.exp(fit.params["n_sources"])),
+            "or_lo": float(np.exp(ci.loc["n_sources", 0])),
+            "or_hi": float(np.exp(ci.loc["n_sources", 1])),
+            "p": float(fit.pvalues["n_sources"]),
+        }
+        if name == "quadratic":
+            entry["curvature_p"] = float(fit.pvalues["log_l1_sq"])
+        out[name] = entry
+    return out
+
+
 def count_negbin(frame: pd.DataFrame) -> dict:
     """SENSITIVITY: NB regression of L2' with log(L1 + 1) as offset.
 
@@ -236,3 +335,103 @@ def count_negbin(frame: pd.DataFrame) -> dict:
             for name in X.columns
         },
     }
+
+
+def presence_cloglog_opportunity(frame: pd.DataFrame) -> dict:
+    """SENSITIVITY: complementary log-log with literature volume as exposure.
+
+    External review proposed this form, and the reasoning is sound: the outcome
+    is "did at least one of this food's records turn out to be an on-construct
+    study", and if each record were an independent opportunity with rate lambda
+    then P(Y = 1) = 1 - exp(-L1 * lambda), which is exactly a complementary
+    log-log link carrying log L1 as an offset. The offset actually carried is
+    log(L1 + 1), because three foods in this frame hold no records at all and
+    log L1 is undefined for them; ``cloglog_exact_offset`` fits the derivation's
+    exact form on the foods where it is defined, so the cost of that substitution
+    can be read rather than assumed. Where the primary logistic lets the data
+    choose how log(L1 + 1) enters, this asserts the mechanism.
+
+    The assertion is testable, because the offset is the constraint that L1's
+    coefficient equals 1. So the fit is returned three ways — with the offset,
+    with log(L1 + 1) free, and the likelihood-ratio test between them — since
+    reporting only the offset version would impose a proportionality the reader
+    cannot check and, on this frame, would not accept. Both fits carry the same
+    ``n_sources`` term, so the coverage estimate can be read either way.
+    """
+    import statsmodels.api as sm
+    from scipy import stats as sps
+
+    y = frame["has_study"].astype(float)
+    breadth = sm.add_constant(frame[["n_sources"]].astype(float), has_constant="add")
+    both = sm.add_constant(
+        frame[["n_sources", "log_l1"]].astype(float), has_constant="add"
+    )
+    cloglog = sm.families.Binomial(link=sm.families.links.CLogLog())
+
+    try:
+        offset_fit = sm.GLM(y, breadth, family=cloglog, offset=frame["log_l1"].to_numpy()).fit()
+        free_fit = sm.GLM(y, both, family=cloglog).fit()
+    except Exception as exc:  # separation / singular design
+        return {"converged": False, "error": f"{type(exc).__name__}: {exc}"}
+
+    def _term(fit, name):
+        ci = fit.conf_int()
+        return {
+            "beta": float(fit.params[name]),
+            "hr": float(np.exp(fit.params[name])),
+            "hr_lo": float(np.exp(ci.loc[name, 0])),
+            "hr_hi": float(np.exp(ci.loc[name, 1])),
+            "ci_lo": float(ci.loc[name, 0]),
+            "ci_hi": float(ci.loc[name, 1]),
+            "p": float(fit.pvalues[name]),
+        }
+
+    lr = float(2 * (free_fit.llf - offset_fit.llf))
+    p_lr = float(sps.chi2.sf(lr, df=1))
+    l1 = _term(free_fit, "log_l1")
+    return {
+        "converged": bool(offset_fit.converged and free_fit.converged),
+        "n": int(len(frame)),
+        "n_with_study": int(y.sum()),
+        "offset": {**_term(offset_fit, "n_sources"), "llf": float(offset_fit.llf)},
+        "free": {**_term(free_fit, "n_sources"), "llf": float(free_fit.llf)},
+        "l1_free": l1,
+        "lr": {
+            "stat": lr,
+            "df": 1,
+            "p": p_lr,
+            # The offset says this coefficient is 1. The interval is the readable
+            # form of the same question the LR test answers.
+            "offset_in_ci": bool(l1["ci_lo"] <= 1.0 <= l1["ci_hi"]),
+            "rejects_offset": bool(p_lr < 0.05),
+        },
+    }
+
+
+def cloglog_exact_offset(frame: pd.DataFrame) -> dict:
+    """The offset the derivation states exactly, on the foods where it exists.
+
+    Review proposed log(L1) in place of log(L1 + 1), because 1 - exp(-L1 * rate)
+    puts log L1 in the offset exactly, and on the ground that every analysed food
+    has L1 > 0. The first is right and the second is not: three foods in this
+    frame hold no records at all, so log L1 is undefined for them and the exact
+    form is available only on the rest. Fitting it there is not a substitute for
+    the reported model — it is a different set of foods — but it is what makes
+    the cost of the substitution readable rather than asserted.
+
+    Returns the same shape as ``presence_cloglog_opportunity`` plus
+    ``n_dropped``, the count of foods the exact form cannot take.
+
+    Only the offset fit is reported. The free fit and the likelihood-ratio test
+    come back because this reuses the paired function, but the paper prints
+    neither: the proportionality question they answer is already answered on the
+    146-food pair, and printing this test would mean reporting a fourth log-log
+    model — the one that frees log L1 on these 143 foods — which the enumeration
+    of unplanned analyses does not include. The test is sound where it stands;
+    it is the reporting that would need a fourth entry to be honest.
+    """
+    usable = frame[frame["l1"] > 0].copy()
+    usable["log_l1"] = np.log(usable["l1"].astype(float))
+    out = presence_cloglog_opportunity(usable)
+    out["n_dropped"] = int(len(frame) - len(usable))
+    return out

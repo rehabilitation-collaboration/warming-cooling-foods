@@ -1,5 +1,9 @@
 # The Attention Gap in Warming/Cooling Food Beliefs
 
+> **Retracted and replaced (December 2026).** The first version of this paper (SSRN 7287878) misreported who screened its records and is retracted. The replacement, its code and all its numbers are in [`v2/`](v2/README.md); the corrected items are listed in [`CORRECTIONS.md`](CORRECTIONS.md). The first version as posted is kept under the tag `v1.0-as-posted`.
+>
+> Everything below this notice, and the files outside `v2/` other than `CORRECTIONS.md`, belong to the first version and are kept unchanged for the record, including their errors. For example, the PubMed axis below is called planned although it was carried out, the coding of the sources was done by language models and not by hand, and the comparison with the five-nature classification was not done.
+
 A bibliometric study asking whether foods that are widely believed in Japan to
 "warm" or "cool" the body have received correspondingly little (or skewed)
 direct scientific scrutiny — an **attention gap** between breadth of lay belief

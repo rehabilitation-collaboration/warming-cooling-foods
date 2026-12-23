@@ -184,3 +184,218 @@ def test_presence_logit_curve_separates_levels_when_l1_drives_the_outcome():
     # Flat in breadth: the spread within a level is far smaller than between.
     within = curve.groupby("l1_quantile")["p"].agg(lambda s: s.max() - s.min()).max()
     assert within < (by_q[0.75] - by_q[0.25])
+
+
+# --- Leave-one-food-out influence ----------------------------------------
+def test_leave_one_out_refits_once_per_food_and_names_the_omitted_one():
+    # Outcomes are drawn from a logistic model rather than set by a threshold on
+    # n_sources: a deterministic rule separates the design perfectly and every
+    # refit would fail, which would test nothing.
+    rng = np.random.default_rng(0)
+    n_sources = rng.integers(1, 9, 40)
+    l1 = rng.integers(100, 50_000, 40)
+    p = 1 / (1 + np.exp(-(-2 + 0.4 * n_sources)))
+    l2 = (rng.random(40) < p).astype(int) * 2
+    out = gm.leave_one_food_out(gm.prepare_model_frame(_frame(n_sources, l2, l1=l1)))
+    assert len(out) == 40
+    assert set(out["omitted"]) == {f"f{i}" for i in range(40)}
+    assert out["converged"].all()
+
+
+def test_leave_one_out_surfaces_the_food_that_carries_the_estimate():
+    # One food sits alone at the top of the breadth range and has a study, while
+    # the rest are narrow-belief and mixed. Dropping it must move the odds ratio
+    # further than dropping any of the interchangeable rest — that is the whole
+    # point of running the check on a frame this small.
+    n_sources = [1, 1, 2, 2, 3, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 2, 1, 3] + [9]
+    l2 = [0, 2, 0, 0, 2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 2, 0, 0, 0] + [4]
+    frame = gm.prepare_model_frame(_frame(n_sources, l2, l1=[1000] * 19))
+    out = gm.leave_one_food_out(frame)
+    base = gm.presence_logit(frame)["terms"]["n_sources"]["or"]
+    shifts = (out.set_index("omitted")["or"] - base).abs()
+    assert shifts.idxmax() == "f18"
+
+
+def test_leave_one_out_keeps_a_failed_refit_instead_of_dropping_the_row():
+    # Perfect separation is the realistic failure here. The row has to survive
+    # with NaN estimates, or a frame where half the refits break would report a
+    # reassuringly narrow range over only the half that converged.
+    frame = gm.prepare_model_frame(_frame([1, 2, 8, 9], [0, 0, 3, 5], l1=[1000] * 4))
+    out = gm.leave_one_food_out(frame)
+    assert len(out) == 4
+    assert set(out.columns) >= {"omitted", "or", "p", "converged", "l1", "l2_screened"}
+    assert not out["converged"].any()  # the fixture is separated on purpose
+    assert out.loc[~out["converged"], ["or", "p"]].isna().all().all()
+
+
+# --- Functional form of the L1 adjustment ---------------------------------
+def _l1_frame(curvature: float, seed: int = 0, n: int = 600):
+    """A frame where L1 tracks breadth and breadth itself does nothing.
+
+    The true breadth odds ratio is 1 in both variants. Because the predictors
+    are correlated, any part of L1's shape the model fails to absorb has nowhere
+    to go but the breadth term — which is the failure mode the functional-form
+    refits exist to detect. ``curvature`` = 0 gives an outcome that really is
+    linear in log(L1 + 1); a negative value bends it.
+    """
+    rng = np.random.default_rng(seed)
+    n_sources = rng.integers(1, 10, n)
+    l1 = np.exp(n_sources * 0.6 + rng.normal(0, 0.4, n)).astype(int) + 1
+    log_l1 = np.log(l1 + 1.0)
+    eta = -1.0 + 1.2 * log_l1 + curvature * log_l1**2
+    outcome = (rng.random(n) < 1 / (1 + np.exp(-eta))).astype(int)
+    return gm.prepare_model_frame(_frame(n_sources, outcome, l1=l1))
+
+
+def test_l1_forms_fits_all_three_specifications_and_reports_their_cost():
+    out = gm.presence_logit_l1_forms(_l1_frame(curvature=-0.20))
+    assert set(out) == {"quadratic", "tertile", "spline"}
+    assert all(r["converged"] for r in out.values())
+    # The parameter count is what tells a reader what the events are buying.
+    assert out["quadratic"]["n_params"] == 4
+    assert out["tertile"]["n_params"] == 4
+    assert out["spline"]["n_params"] == 5
+
+
+def test_l1_forms_reports_curvature_only_where_a_curvature_term_exists():
+    out = gm.presence_logit_l1_forms(_l1_frame(curvature=-0.20))
+    assert "curvature_p" in out["quadratic"]
+    assert "curvature_p" not in out["tertile"]
+    assert "curvature_p" not in out["spline"]
+
+
+def test_l1_forms_move_the_breadth_estimate_when_the_outcome_bends():
+    # The check has to be able to move. If a mis-specified linear adjustment
+    # could never shift the breadth estimate, agreement between the forms would
+    # not be evidence of anything.
+    frame = _l1_frame(curvature=-0.20)
+    linear = gm.presence_logit(frame)["terms"]["n_sources"]["or"]
+    out = gm.presence_logit_l1_forms(frame)
+    assert out["quadratic"]["curvature_p"] < 0.01
+    assert abs(np.log(out["quadratic"]["or"] / linear)) > 0.05
+    assert abs(np.log(out["spline"]["or"] / linear)) > 0.05
+
+
+def test_l1_forms_leave_the_breadth_estimate_alone_when_it_does_not_bend():
+    # And it has to stay still otherwise, which is the case the paper is in:
+    # agreement across the forms only means something if disagreement was
+    # available and did not happen.
+    frame = _l1_frame(curvature=0.0)
+    linear = gm.presence_logit(frame)["terms"]["n_sources"]["or"]
+    out = gm.presence_logit_l1_forms(frame)
+    assert out["quadratic"]["curvature_p"] > 0.05
+    for spec in ("quadratic", "spline"):
+        assert abs(np.log(out[spec]["or"] / linear)) < 0.05
+
+
+def _cloglog_frame(gamma: float, n: int = 600, seed: int = 11) -> pd.DataFrame:
+    """Foods whose chance of holding a study follows 1 - exp(-exp(g*log(L1+1))).
+
+    ``gamma`` is what the offset asserts to be 1: at 1.0 the offset is the true
+    model, away from 1.0 it is false and the test has something to detect.
+    """
+    rng = np.random.default_rng(seed)
+    l1 = rng.integers(1, 5000, n).astype(float)
+    log_l1 = np.log(l1 + 1.0)
+    eta = -5.0 + gamma * log_l1
+    y = (rng.random(n) < (1.0 - np.exp(-np.exp(eta)))).astype(float)
+    return pd.DataFrame(
+        {"n_sources": rng.integers(1, 10, n).astype(float), "log_l1": log_l1, "has_study": y}
+    )
+
+
+def test_cloglog_keeps_the_offset_when_volume_really_is_proportional():
+    out = gm.presence_cloglog_opportunity(_cloglog_frame(gamma=1.0))
+    assert out["converged"]
+    assert out["lr"]["rejects_offset"] is False
+    assert out["lr"]["offset_in_ci"] is True
+
+
+def test_cloglog_rejects_the_offset_when_volume_is_not_proportional():
+    # Without this the paired fit would be decoration: a test that cannot fire
+    # is not evidence that the constraint holds.
+    out = gm.presence_cloglog_opportunity(_cloglog_frame(gamma=0.5))
+    assert out["lr"]["rejects_offset"] is True
+    assert out["lr"]["offset_in_ci"] is False
+    assert out["l1_free"]["ci_hi"] < 1.0
+
+
+def test_cloglog_lr_is_the_gap_between_the_two_fits():
+    out = gm.presence_cloglog_opportunity(_cloglog_frame(gamma=0.7))
+    expected = 2 * (out["free"]["llf"] - out["offset"]["llf"])
+    assert out["lr"]["stat"] == pytest.approx(expected)
+    assert out["lr"]["df"] == 1
+
+
+def test_cloglog_reports_the_same_coverage_term_from_both_fits():
+    # The paper reads the coverage estimate off this model, so both fits have to
+    # carry it — otherwise dropping the offset would change the question.
+    out = gm.presence_cloglog_opportunity(_cloglog_frame(gamma=1.0))
+    for side in ("offset", "free"):
+        assert {"hr", "hr_lo", "hr_hi", "p"} <= set(out[side])
+
+
+def test_the_real_frame_rejects_the_proportional_offset():
+    # Pins what the manuscript says about the reviewer's proposed model: it fits
+    # and it agrees on coverage, but the proportionality it assumes is not one
+    # this frame supports, so the offset version is not reported on its own.
+    from src.analysis import _read_counts, prepare_scatter_data
+    from src.claim_mapping import load_claims, load_sources
+
+    frame = gm.prepare_model_frame(
+        prepare_scatter_data(load_claims(), load_sources(), _read_counts())
+    )
+    out = gm.presence_cloglog_opportunity(frame)
+    assert out["converged"]
+    assert out["lr"]["rejects_offset"] is True
+    assert out["l1_free"]["ci_hi"] < 1.0
+    # Both fits leave coverage where the primary logistic leaves it: null.
+    for side in ("offset", "free"):
+        assert out[side]["hr_lo"] < 1.0 < out[side]["hr_hi"]
+
+
+def _frame_with_zero_l1(n_zeros: int = 4) -> pd.DataFrame:
+    """The synthetic frame, plus the case log(L1) cannot take: foods at L1 = 0."""
+    frame = _cloglog_frame(gamma=1.0)
+    frame["l1"] = np.expm1(frame["log_l1"])
+    frame.loc[frame.index[:n_zeros], ["l1", "log_l1"]] = 0.0
+    return frame
+
+
+def test_the_exact_offset_fits_only_the_foods_where_log_l1_exists():
+    # Review proposed log(L1), which the derivation does state exactly — but it
+    # is undefined wherever L1 is 0. The exact form is therefore available on a
+    # different set of foods than the one the paper reports on, and that is the
+    # cost the manuscript states rather than assumes.
+    frame = _frame_with_zero_l1(n_zeros=4)
+    out = gm.cloglog_exact_offset(frame)
+    assert out["n_dropped"] == 4
+    assert out["n"] == len(frame) - 4
+    assert out["converged"]
+
+
+def test_taking_log_l1_without_dropping_those_foods_does_not_fit():
+    # What following the review comment literally would produce. Without this the
+    # manuscript's stated reason for keeping log(L1 + 1) would rest on a claim
+    # nothing here checks.
+    frame = _frame_with_zero_l1(n_zeros=4)
+    frame["log_l1"] = np.log(frame["l1"].astype(float))
+    assert gm.presence_cloglog_opportunity(frame)["converged"] is False
+
+
+def test_the_real_frame_holds_foods_the_exact_offset_cannot_take():
+    # Pins the reason the manuscript gives. If PubMed counts ever move every food
+    # off zero, this fails and the sentence saying three foods hold no records
+    # gets reread rather than going quietly stale.
+    from src.analysis import _read_counts, prepare_scatter_data
+    from src.claim_mapping import load_claims, load_sources
+
+    frame = gm.prepare_model_frame(
+        prepare_scatter_data(load_claims(), load_sources(), _read_counts())
+    )
+    out = gm.cloglog_exact_offset(frame)
+    assert out["n_dropped"] == 3
+    assert out["converged"]
+    # Dropping them changes neither verdict, which is why they are kept instead.
+    assert out["lr"]["rejects_offset"] is True
+    assert out["offset"]["hr_lo"] < 1.0 < out["offset"]["hr_hi"]

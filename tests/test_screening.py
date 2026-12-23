@@ -123,6 +123,30 @@ def test_adjudicate_ruling_may_carry_the_authors_reason():
     assert adj.iloc[0]["reason"] == "33 rabbits per full text"
 
 
+def test_a_ruling_overrides_an_agreed_label():
+    # The §2.3 sweep depends on this: coders who agree on a wrong include are
+    # never routed to adjudication, and the coding pass ran before §2.3 was
+    # written down, so agreed includes must be correctable from the ledger.
+    agreed = [
+        {"food_key": "f", "pmid": "1", "label": "include", "reason": "skin blood flow"},
+        {"food_key": "f", "pmid": "2", "label": "include", "reason": "skin blood flow"},
+    ]
+    recon = sc.reconcile(agreed, agreed)
+    assert set(recon["status"]) == {"agree"}
+    adj = sc.adjudicate(recon, rulings={("f", "1"): ("exclude", "no-thermal: retinal bed")})
+    got = {r.pmid: (r.final_label, r.reason, bool(r.adjudicated)) for r in adj.itertuples()}
+    assert got["1"] == ("exclude", "no-thermal: retinal bed", True)
+    # an agreed row with no ruling is left exactly as the coders left it
+    assert got["2"] == ("include", "skin blood flow", False)
+
+
+def test_overriding_an_agreed_label_still_validates_the_ruling():
+    agreed = [{"food_key": "f", "pmid": "1", "label": "include"}]
+    recon = sc.reconcile(agreed, agreed)
+    with pytest.raises(ValueError):
+        sc.adjudicate(recon, rulings={("f", "1"): "maybe"})
+
+
 @pytest.mark.parametrize("flag", ["uncertain-species", "no-abstract"])
 def test_information_gap_flags_need_a_ruling_even_when_coders_agree(flag):
     # Agreement reached on what a record does not say is not evidence about it
@@ -270,3 +294,98 @@ def test_golden_scores_precision_recall():
     assert s["precision"] == 0.5
     assert s["recall"] == 0.5
     assert s["accuracy"] == 0.5
+
+
+# --- author ruling ledger -------------------------------------------------
+# The rulings moved out of a dict literal into data/screening_rulings.csv when
+# the recall rebuild pushed their count from 56 to 266. What matters is that the
+# file reads back in the shape adjudicate() expects, and that a duplicated key
+# fails loudly: two rulings for one record means one was never applied, and which
+# one won would depend on row order.
+def _rulings_csv(tmp_path, rows):
+    import pandas as pd
+    path = tmp_path / "screening_rulings.csv"
+    pd.DataFrame(rows).to_csv(path, index=False)
+    return path
+
+
+def test_load_rulings_reads_the_shape_adjudicate_expects(tmp_path, monkeypatch):
+    from src import build_screening as bs
+    monkeypatch.setattr(bs, "RULINGS_CSV", _rulings_csv(tmp_path, [
+        {"food_key": "chili pepper", "pmid": "1", "final_label": "include",
+         "rationale": "human RCT, capsaicin", "batch": "t"},
+        {"food_key": "salt", "pmid": "2", "final_label": "exclude",
+         "rationale": "name-only", "batch": "t"},
+    ]))
+    got = bs.load_rulings()
+    assert got[("chili pepper", "1")] == ("include", "human RCT, capsaicin")
+    assert got[("salt", "2")] == ("exclude", "name-only")
+
+
+def test_load_rulings_rejects_a_duplicated_record_key(tmp_path, monkeypatch):
+    from src import build_screening as bs
+    monkeypatch.setattr(bs, "RULINGS_CSV", _rulings_csv(tmp_path, [
+        {"food_key": "salt", "pmid": "2", "final_label": "exclude",
+         "rationale": "name-only", "batch": "t"},
+        {"food_key": "salt", "pmid": "2", "final_label": "include",
+         "rationale": "changed my mind", "batch": "t"},
+    ]))
+    with pytest.raises(ValueError, match="duplicated"):
+        bs.load_rulings()
+
+
+def test_load_rulings_is_empty_when_the_ledger_does_not_exist(tmp_path, monkeypatch):
+    from src import build_screening as bs
+    monkeypatch.setattr(bs, "RULINGS_CSV", tmp_path / "absent.csv")
+    assert bs.load_rulings() == {}
+
+def test_exclusion_breakdown_classes_on_the_prefix_not_the_free_text():
+    # The reason field is "class: free text" ("animal: mice"), and Table 2 counts
+    # classes. Splitting on the wrong side silently reports one class per phrasing.
+    import pandas as pd
+
+    from src.build_screening import exclusion_breakdown
+
+    ledger = pd.DataFrame(
+        [
+            {"final_label": "exclude", "reason": "animal"},
+            {"final_label": "exclude", "reason": "animal: mice"},
+            {"final_label": "exclude", "reason": "animal: rats "},
+            {"final_label": "exclude", "reason": "agri"},
+            {"final_label": "include", "reason": ""},
+        ]
+    )
+    out = exclusion_breakdown(ledger).set_index("reason")
+    assert int(out.loc["animal", "n"]) == 3
+    assert int(out.loc["agri", "n"]) == 1
+    # Includes must not enter the denominator.
+    assert int(out["n"].sum()) == 4
+    assert float(out.loc["animal", "pct"]) == 75.0
+
+
+def test_measured_foods_keeps_zero_hit_foods_and_drops_departed_ones():
+    # A food with no L2 hits at all is measured (screening only removes records),
+    # so it belongs in the denominator of "N foods with no direct research".
+    # A food that was coded and has since left the queryable universe is not:
+    # counting it reported 191 screened foods out of 190, which is how the bug
+    # was found. Reverting the intersection must fail this test.
+    from src.screening import measured_foods
+
+    screened, departed = measured_foods(
+        coded={"ginger", "cream", "white fish"},
+        l2_foods={"ginger", "cream", "burdock"},
+        zero_hit={"burdock"},
+    )
+    assert screened == ["burdock", "cream", "ginger"]
+    assert departed == ["white fish"]
+    assert len(screened) <= 3  # never more screened foods than there are foods
+
+
+def test_measured_foods_reports_nothing_departed_when_every_coded_food_remains():
+    from src.screening import measured_foods
+
+    screened, departed = measured_foods(
+        coded={"ginger"}, l2_foods={"ginger", "salt"}, zero_hit={"salt"}
+    )
+    assert screened == ["ginger", "salt"]
+    assert departed == []

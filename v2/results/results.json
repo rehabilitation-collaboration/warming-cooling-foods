@@ -1,0 +1,246 @@
+{
+ "main": {
+  "foods": 145,
+  "studies": 282,
+  "zero_foods": 96,
+  "adjusted": {
+   "beta": 0.06554207914997616,
+   "p": 0.5079003743813613,
+   "or": 1.067737665861591,
+   "or_lo": 0.8794363988614914,
+   "or_hi": 1.2963572176174105
+  },
+  "unadjusted": {
+   "beta": 0.27436820892506264,
+   "p": 0.0014877673348998926,
+   "or": 1.3156991652352,
+   "or_lo": 1.1108298298305839,
+   "or_hi": 1.5583523658746292
+  },
+  "volume": {
+   "beta": 0.7223119148531632,
+   "p": 7.063137791473315e-07,
+   "or": 2.0591883799536737,
+   "or_lo": 1.5478479632431599,
+   "or_hi": 2.739453024347269
+  }
+ },
+ "sources_15": {
+  "foods": 185,
+  "studies": 298,
+  "zero_foods": 130,
+  "adjusted": {
+   "beta": 0.061871219389326944,
+   "p": 0.3118876644565227,
+   "or": 1.0638253358297807,
+   "or_lo": 0.9436095390343382,
+   "or_hi": 1.1993566176869284
+  },
+  "unadjusted": {
+   "beta": 0.18931297258620125,
+   "p": 0.00029944822663851103,
+   "or": 1.208419095355127,
+   "or_lo": 1.09056312740299,
+   "or_hi": 1.3390116292454617
+  },
+  "volume": {
+   "beta": 0.8491427748819561,
+   "p": 1.1344265846492185e-08,
+   "or": 2.337642107258673,
+   "or_lo": 1.7465418538059376,
+   "or_hi": 3.128794543183017
+  }
+ },
+ "without_energy_only": {
+  "foods": 145,
+  "studies": 230,
+  "zero_foods": 102,
+  "adjusted": {
+   "beta": -0.03342712424730746,
+   "p": 0.7377726545407212,
+   "or": 0.9671253886539704,
+   "or_lo": 0.795239923242981,
+   "or_hi": 1.1761626775034382
+  },
+  "unadjusted": {
+   "beta": 0.18068917146354976,
+   "p": 0.03167053521910781,
+   "or": 1.1980427355430316,
+   "or_lo": 1.0159857377782917,
+   "or_hi": 1.412722977121794
+  },
+  "volume": {
+   "beta": 0.6809987674210066,
+   "p": 1.2661649127751754e-06,
+   "or": 1.9758501618377016,
+   "or_lo": 1.50006979814558,
+   "or_hi": 2.602534806620508
+  }
+ },
+ "without_reviews_combined": {
+  "foods": 145,
+  "studies": 198,
+  "zero_foods": 99,
+  "adjusted": {
+   "beta": 0.07781046002979729,
+   "p": 0.4328402044762786,
+   "or": 1.0809177621322286,
+   "or_lo": 0.8899165264639888,
+   "or_hi": 1.3129132606801013
+  },
+  "unadjusted": {
+   "beta": 0.2777778493089096,
+   "p": 0.0013376239042054547,
+   "or": 1.320192882869008,
+   "or_lo": 1.1141088419621972,
+   "or_hi": 1.5643976444063812
+  },
+  "volume": {
+   "beta": 0.7163412513141375,
+   "p": 1.1157756468515505e-06,
+   "or": 2.0469302898548234,
+   "or_lo": 1.534258350016312,
+   "or_hi": 2.7309113953856627
+  }
+ },
+ "with_first_kept": {
+  "foods": 145,
+  "studies": 538,
+  "zero_foods": 84,
+  "adjusted": {
+   "beta": 0.012706815931572841,
+   "p": 0.8973973666835995,
+   "or": 1.012787890553296,
+   "or_lo": 0.8349114670563614,
+   "or_hi": 1.2285605740544365
+  },
+  "unadjusted": {
+   "beta": 0.25012085835270814,
+   "p": 0.0037314563496473924,
+   "or": 1.2841806112625291,
+   "or_lo": 1.084455044231703,
+   "or_hi": 1.5206899088296875
+  },
+  "volume": {
+   "beta": 0.6900089624231726,
+   "p": 2.384847073368037e-07,
+   "or": 1.9937334018454498,
+   "or_lo": 1.534567251226657,
+   "or_hi": 2.590289134905514
+  }
+ },
+ "flow": {
+  "queried_foods": 190,
+  "records_all": 12732,
+  "records_main": 11413,
+  "pairs": 282,
+  "pmids": 255,
+  "labels_differed": 176,
+  "energy_only": 52,
+  "with_study": 49,
+  "zero_share": 0.6620689655172414,
+  "zero_no_record": 27,
+  "zero_all_left_out": 69,
+  "listed3": 53,
+  "listed3_zero": 24,
+  "reviews": 27,
+  "combined": 58,
+  "constituent": 101,
+  "one_pair_foods": 16,
+  "l1_median_1_1": 306.0,
+  "l1_median_2_2": 1749.0,
+  "l1_median_3_4": 4491.0,
+  "l1_median_5_9": 3898.0,
+  "both_kept": 385,
+  "both_kept_left_out": 114,
+  "first_kept_zero_foods": 12,
+  "first_kept_zero_pairs": 17,
+  "first_kept_listed3": "brown rice, onion and pumpkin",
+  "third_wrong": 4,
+  "third_unsure": 9,
+  "third_records": 1719,
+  "third_foods": 70,
+  "third_kept": 1,
+  "l1_median": 1749.0,
+  "l1_max": 201716,
+  "sources_median": 2.0,
+  "sources_max": 9,
+  "one_source": 67,
+  "one_source_study": 11,
+  "share_3_4": 0.5714285714285714,
+  "share_5_9": 0.52,
+  "listed3_zero_top": "carrot, cucumber, pumpkin and burdock",
+  "nine_lo": 0.3577960097218376,
+  "nine_hi": 7.976227271130553
+ },
+ "reading": {
+  "n": 100,
+  "same_as_model": 91,
+  "with_other_material": 9,
+  "kept": {
+   "n": 40,
+   "yes": 32,
+   "no": 7,
+   "unclear": 1,
+   "share": 0.8,
+   "lo": 0.652426936536005,
+   "hi": 0.895000102745623,
+   "foods": 16,
+   "most_from_one_food": 7
+  },
+  "kept_ordinary": {
+   "n": 27,
+   "yes": 25,
+   "no": 1,
+   "unclear": 1,
+   "share": 0.9259259259259259,
+   "lo": 0.7663040731697686,
+   "hi": 0.9794453459390113,
+   "foods": 14,
+   "most_from_one_food": 6
+  },
+  "kept_exceptions": {
+   "n": 13,
+   "yes": 7,
+   "no": 6,
+   "unclear": 0,
+   "share": 0.5384615384615384,
+   "lo": 0.29143795714506004,
+   "hi": 0.7679393219046169,
+   "foods": 8,
+   "most_from_one_food": 5
+  },
+  "first_kept_then_left_out": {
+   "n": 30,
+   "yes": 6,
+   "no": 23,
+   "unclear": 1,
+   "share": 0.2,
+   "lo": 0.0950510717728987,
+   "hi": 0.3730569641314825,
+   "foods": 17,
+   "most_from_one_food": 4
+  },
+  "left_out_food_without_study": {
+   "n": 30,
+   "yes": 0,
+   "no": 30,
+   "unclear": 0,
+   "share": 0.0,
+   "lo": 0.0,
+   "hi": 0.11351339317396876,
+   "foods": 14,
+   "most_from_one_food": 11
+  },
+  "first_kept_of_studied_foods": 28,
+  "first_kept_zero_food_pairs": 2,
+  "single_study_foods_read": 3,
+  "foods_with_study_read": 23,
+  "foods_without_study_read": 16,
+  "energy_only": {
+   "n": 13,
+   "yes": 12
+  },
+  "found_foods_without_study": 0
+ }
+}

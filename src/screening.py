@@ -185,11 +185,17 @@ def adjudicate(recon: pd.DataFrame, rulings: dict | None = None) -> pd.DataFrame
     """Resolve every record to a ``final_label``, adding an ``adjudicated`` flag.
 
     - Rows where both coders agree (and neither flagged ``uncertain-species``)
-      take the shared label.
+      take the shared label, *unless* the author filed a ruling on that key.
     - Every other row requires an author ruling in ``rulings`` keyed by
       (food_key, pmid) → ``"include"`` or ``("include", "why")``. A missing
       ruling is a hard error (fail-loud: no silent default), so the author
       cannot forget to settle a divergence.
+    - A ruling on an *agreed* row overrides the shared label. This is what
+      carries the §2.3 sweep: coders who agree on a wrong include are never
+      routed to adjudication, and the coding pass ran before §2.3 was written
+      down, so agreed includes have to be correctable without re-coding the
+      batch. Overridden rows also report ``adjudicated=True``, so the override
+      is visible in ``screening.csv`` rather than silent.
     """
     rulings = rulings or {}
     finals: list[str] = []
@@ -198,7 +204,7 @@ def adjudicate(recon: pd.DataFrame, rulings: dict | None = None) -> pd.DataFrame
     for _, r in recon.iterrows():
         key = (r["food_key"], r["pmid"])
         coder_reason = r["reason_c1"] or r["reason_c2"]
-        if _needs_ruling(r):
+        if _needs_ruling(r) or key in rulings:
             if key not in rulings:
                 raise ValueError(
                     f"record needs an author ruling ({r['status']}): {key}"
@@ -307,6 +313,25 @@ def golden_scores(coder: list[dict] | pd.DataFrame, golden: list[dict] | pd.Data
         "tp": tp, "fp": fp, "fn": fn, "tn": tn,
         "precision": precision, "recall": recall, "f1": f1, "accuracy": accuracy,
     }
+
+
+def measured_foods(coded, l2_foods, zero_hit) -> tuple[list[str], list[str]]:
+    """Split the coded foods into those still in the L2 universe and those not.
+
+    A food's L2′ is measured if its records were coded, or if its L2 query
+    returned nothing at all — screening only ever removes records, so an empty
+    hit set is a measured zero rather than an unmeasured blank.
+
+    The second return value is the foods that were coded and have since left the
+    universe. That is not hypothetical: the Route D class-label filter took
+    `white fish` out of the queryable set on 2026-08-12, after its records had
+    been screened. Counting such a food as measured reports more screened foods
+    than there are foods, which is how it was first noticed; dropping it without
+    saying so would hide that a published judgment no longer has a food to
+    attach to. So it is returned separately, for the caller to name.
+    """
+    coded, l2_foods, zero_hit = set(coded), set(l2_foods), set(zero_hit)
+    return sorted((coded | zero_hit) & l2_foods), sorted(coded - l2_foods)
 
 
 def attach_l2_screened(
