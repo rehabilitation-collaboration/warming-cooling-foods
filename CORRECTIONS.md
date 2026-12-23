@@ -5,8 +5,8 @@ Each row the audit asked to fix, where it was fixed, and what was done.
 | Row | Where | What was done |
 |---|---|---|
 | dot-warming-cooling-05 | Fixed in the analysis | Soybean, which the nine sources describe only as neutral, was counted among the foods said to warm or cool. It is left out, which gives 145 foods. |
-| sweep-F-warming-cooling-02 | Fixed in the analysis | The 169 records used to measure accuracy all came from the first five foods, whose records were 623 of 12,733, and the text did not say so. It is no longer used. The author read 100 pairs drawn at random, and Table 1 gives the agreement. |
-| sweep-H-warming-cooling-01 | Fixed in the analysis | The first version said that the author re-read all 380 records kept by both models against title and abstract. A language model did this, opened 201 abstracts and checked 179 records only by a word search, and left out 114 records. Methods say so, and the author's reading of 40 kept pairs now measures the error. |
+| sweep-F-warming-cooling-02 | Fixed in the analysis | The 169 records used to measure accuracy all came from the first 623 records screened, on five foods, out of 12,733, and the text did not say so. It is no longer used. The author read 100 pairs drawn at random, and Table 1 gives the result. |
+| sweep-H-warming-cooling-01 | Fixed in the analysis | The first version said that the author re-read all 380 records kept by both models against title and abstract. A language model did this, opened 201 abstracts and checked 179 records only by a word search, and left out 115 records, one of which was later restored. Methods say so, and the author has now read 40 of the kept pairs. |
 | dot-warming-cooling-01 | Corrected in the text | The default branch held an older draft. The posted version is now kept under the tag v1.0-as-posted, and the notice and the README point to it. |
 | dot-warming-cooling-03 | Corrected in the text | The numbers of studies were pairs of food and paper. The text now says pairs, and gives the number of different papers (255 for 282 pairs). |
 | dot-warming-cooling-04 | Corrected in the text | The 12,733 records included one for white fish, which was no longer among the foods. The number for the 190 foods searched is 12,732. |
@@ -28,7 +28,7 @@ Each row the audit asked to fix, where it was fixed, and what was done.
 | sweep-G-warming-cooling-04 | Fixed in the repository | requirements.txt gave versions of four packages that differ from those used. v2/requirements.txt lists the packages used for the new version, and v2/README.md names the four. |
 | dot-warming-cooling-08 | Claim removed | The fall in the share of foods with no study, from 80.8% to 65.8%, was put down to the wider search alone, although the foods and the labels had also changed. The comparison is removed. |
 | sweep-G-warming-cooling-03 | Claim removed | The text said that every PMID in the retrieved files appears in the screening file. In the author's files, 89 of 279 contain PMIDs that do not. The statement is removed. |
-| sweep-A-warming-cooling-05 | Claim removed | The way sub-labels were set when the two models differed was not described. The sub-labels are no longer used. |
+| sweep-A-warming-cooling-05 | Corrected in the text | The way sub-labels were set when the two models differed was not described: a mark given by either model was kept. Methods say so for the two that are still used, reviews and combined interventions. The others are no longer used. |
 | sweep-A-warming-cooling-06 | Claim removed | The text said that robots.txt was checked for all 15 sources, but for one of them it could not be read. The statement is removed. |
 | sweep-B-warming-cooling-02 | Claim removed | The analysis by the wording of the sources used labels that a model had added to one source. The analysis is removed. |
 | sweep-B-warming-cooling-03 | Claim removed | Three labels of the test set disagreed with the final labels without explanation. The test set is no longer used. |
@@ -47,7 +47,7 @@ Each row the audit asked to fix, where it was fixed, and what was done.
 | sweep-D-warming-cooling-11 | Claim removed | Two statements about orders of magnitude did not match the numbers. They are removed. |
 | sweep-F-warming-cooling-01 | Corrected in the text | The 218 names from the nine sources counted some foods twice under two English keys. The number is 213, of which 67 were not searched. The foods in the analysis are not affected. |
 | sweep-E-warming-cooling-01 | Claim removed | The table on single foods named selected studies and left out trials that reported warming. The table and the discussion of single foods are removed. |
-| sweep-E-warming-cooling-02 | Claim removed | Analyses outside the plan were not marked in the abstract and in most of Table 3, and were used to support the conclusion. They are removed, except the comparison of source sets. |
+| sweep-E-warming-cooling-02 | Claim removed | Analyses outside the plan were not marked in the abstract and in most of Table 3, and were used to support the conclusion. They are removed, except the comparison of source sets. Methods say which analyses of this version were added later. |
 | sweep-E-warming-cooling-03 | Claim removed | Results that were not significant were described as unchanged or flat. The wording is removed. |
 | sweep-E-warming-cooling-04 | Claim removed | The link between literature volume and having a study was presented as a finding, although a study is part of the literature. The Discussion now says that such a link is expected. |
 | sweep-I-warming-cooling-02 | Claim removed | A study of broiler chickens was cited as a test of eating chicken. The birds were the ones fed. The citation is removed. |

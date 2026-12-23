@@ -103,64 +103,6 @@
    "or_hi": 2.7309113953856627
   }
  },
- "error_found": {
-  "pool_sizes": [
-   282,
-   256,
-   1671
-  ],
-  "draws": 1000,
-  "or_point": [
-   1.0405533019327045,
-   0.9530900811722588,
-   1.120410850777257
-  ],
-  "or_with_sampling_error": [
-   1.0441649728528186,
-   0.8476290348082683,
-   1.2718836973225458
-  ],
-  "share_p_below_05": 0.0,
-  "studies": [
-   277.5,
-   225.0,
-   334.025
-  ],
-  "zero_foods": [
-   96.0,
-   91.0,
-   101.0
-  ]
- },
- "error_found_and_missed": {
-  "pool_sizes": [
-   282,
-   256,
-   1671
-  ],
-  "draws": 1000,
-  "or_point": [
-   1.0016875803957912,
-   0.8339182938331524,
-   1.1521218683728258
-  ],
-  "or_with_sampling_error": [
-   0.9938811039255087,
-   0.7824242991060552,
-   1.2829946313614229
-  ],
-  "share_p_below_05": 0.014,
-  "studies": [
-   297.0,
-   233.0,
-   406.0
-  ],
-  "zero_foods": [
-   88.0,
-   64.0,
-   99.0
-  ]
- },
  "flow": {
   "queried_foods": 190,
   "records_all": 12732,
@@ -189,51 +131,67 @@
   "one_source": 67,
   "one_source_study": 11,
   "nine_lo": 0.3577960097218376,
-  "nine_hi": 7.976227271130553,
-  "pool_kept": 282,
-  "pool_first": 256,
-  "pool_rest": 1671,
-  "not_in_pools": 9204
+  "nine_hi": 7.976227271130553
  },
  "reading": {
   "n": 100,
   "same_as_model": 91,
   "with_other_material": 9,
-  "kept_foods": 16,
-  "kept_most_from_one_food": 7,
   "kept": {
    "n": 40,
    "yes": 32,
    "no": 7,
    "unclear": 1,
-   "agree": 32,
    "share": 0.8,
    "lo": 0.652426936536005,
-   "hi": 0.895000102745623
+   "hi": 0.895000102745623,
+   "foods": 16,
+   "most_from_one_food": 7
   },
-  "first_kept_then_left_out_foods": 17,
-  "first_kept_then_left_out_most_from_one_food": 4,
+  "kept_ordinary": {
+   "n": 27,
+   "yes": 25,
+   "no": 1,
+   "unclear": 1,
+   "share": 0.9259259259259259,
+   "lo": 0.7663040731697686,
+   "hi": 0.9794453459390113,
+   "foods": 14,
+   "most_from_one_food": 6
+  },
+  "kept_exceptions": {
+   "n": 13,
+   "yes": 7,
+   "no": 6,
+   "unclear": 0,
+   "share": 0.5384615384615384,
+   "lo": 0.29143795714506004,
+   "hi": 0.7679393219046169,
+   "foods": 8,
+   "most_from_one_food": 5
+  },
   "first_kept_then_left_out": {
    "n": 30,
    "yes": 6,
    "no": 23,
    "unclear": 1,
-   "agree": 23,
-   "share": 0.7666666666666667,
-   "lo": 0.5907167384187784,
-   "hi": 0.8820761185551049
+   "share": 0.2,
+   "lo": 0.0950510717728987,
+   "hi": 0.3730569641314825,
+   "foods": 17,
+   "most_from_one_food": 4
   },
-  "left_out_food_without_study_foods": 14,
-  "left_out_food_without_study_most_from_one_food": 11,
   "left_out_food_without_study": {
    "n": 30,
    "yes": 0,
    "no": 30,
    "unclear": 0,
-   "agree": 30,
-   "share": 1.0,
-   "lo": 0.8864866068260312,
-   "hi": 0.9999999999999999
-  }
+   "share": 0.0,
+   "lo": 0.0,
+   "hi": 0.11351339317396876,
+   "foods": 14,
+   "most_from_one_food": 11
+  },
+  "found_foods_without_study": 0
  }
 }

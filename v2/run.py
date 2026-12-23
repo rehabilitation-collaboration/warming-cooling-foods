@@ -14,7 +14,6 @@ os.chdir(ROOT)
 sys.path.insert(0, str(ROOT))
 sys.dont_write_bytecode = True
 warnings.filterwarnings("ignore")
-import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from src.analysis import _read_counts, prepare_scatter_data  # noqa: E402
@@ -22,8 +21,9 @@ from src.claim_mapping import aggregate_axis_a, load_claims, load_sources  # noq
 from src.definitions import TIER_INDIVIDUAL, TIER_ORG  # noqa: E402
 from src.gap_models import prepare_model_frame, presence_logit  # noqa: E402
 
-DRAWS, SEED, Z = 1000, 20261223, 1.959963984540054
+Z = 1.959963984540054
 GROUPS = ("kept", "first_kept_then_left_out", "left_out_food_without_study")
+EXCEPTIONS = "review|confounded"  # sub-labels of the two kinds of study kept although they do not meet all four criteria
 
 
 def frame(tier):
@@ -51,50 +51,25 @@ def wilson(k, n):
     return c - h, c + h
 
 
-def reading_summary(r):
+def reading_summary(r, sc):
     if set(r.author_answer) - {"yes", "no", "unclear"} or r.duplicated(["food_key", "pmid"]).any():
         raise ValueError("reading.csv has an empty or unknown answer, or a pair twice")
     out = {"n": len(r), "same_as_model": int((r.author_answer == r.model_answer).sum()),
            "with_other_material": int((r.other_material_cited == "yes").sum())}
-    for g in GROUPS:
-        x = r[r.group == g]
+    exception = r.merge(sc, on=["food_key", "pmid"], how="left", validate="one_to_one").sublabels.str.contains(EXCEPTIONS)
+    kept = r.group == "kept"
+    parts = {"kept": kept, "kept_ordinary": kept & ~exception, "kept_exceptions": kept & exception,
+             **{g: r.group == g for g in GROUPS[1:]}}
+    for g, rows in parts.items():
+        x = r[rows]
         n, yes, no = len(x), int((x.author_answer == "yes").sum()), int((x.author_answer == "no").sum())
-        k = yes if g == "kept" else no
-        lo, hi = wilson(k, n)
-        out[g + "_foods"] = int(x.food_key.nunique())
-        out[g + "_most_from_one_food"] = int(x.food_key.value_counts().iloc[0])
-        out[g] = {"n": n, "yes": yes, "no": no, "unclear": n - yes - no, "agree": k, "share": k / n, "lo": lo, "hi": hi}
+        lo, hi = wilson(yes, n)
+        out[g] = {"n": n, "yes": yes, "no": no, "unclear": n - yes - no, "share": yes / n, "lo": lo, "hi": hi,
+                  "foods": int(x.food_key.nunique()), "most_from_one_food": int(x.food_key.value_counts().iloc[0])}
+    found = r[(r.group == "first_kept_then_left_out") & (r.author_answer == "yes")]
+    studied = set(sc[sc.final_label == "include"].food_key)
+    out["found_foods_without_study"] = int((~found.food_key.isin(studied)).sum())
     return out
-
-
-def pools(f, sc):
-    """Food of each pair: kept; left out though a model had kept it; other pairs of foods with no kept study."""
-    s = sc[sc.food_key.isin(f.food_key)]
-    kept, out = s[s.final_label == "include"], s[s.final_label == "exclude"]
-    first = (out.coder1 == "include") | (out.coder2 == "include")
-    none = set(f.food_key) - set(kept.food_key)
-    return kept.food_key.to_numpy(), out[first].food_key.to_numpy(), out[~first & out.food_key.isin(none)].food_key.to_numpy()
-
-
-def screening_error(f, sc, beta, missed, n=DRAWS, fixed=None):
-    """Main model with kept pairs removed and left-out pairs added at rates drawn from the author's reading."""
-    rng, (kept, first, rest) = np.random.default_rng(SEED), pools(f, sc)
-    point, full, p05, studies, zero = [], [], [], [], []
-    for _ in range(n):
-        a, b = fixed or (rng.beta(*beta["kept"]), rng.beta(*beta["first_kept_then_left_out"]))
-        c = rng.beta(*beta["left_out_food_without_study"]) if missed else 0.0
-        foods = np.concatenate([x[rng.random(len(x)) < rate] for x, rate in ((kept, a), (first, b), (rest, c))])
-        r = model(f, pd.Series(foods).value_counts())
-        t = r["adjusted"]
-        se = (np.log(t["or_hi"]) - np.log(t["or_lo"])) / (2 * Z)
-        point.append(t["or"])
-        full.append(np.exp(rng.normal(t["beta"], se)))
-        p05.append(t["p"] < .05)
-        studies.append(r["studies"])
-        zero.append(r["zero_foods"])
-    q = lambda v: [float(x) for x in np.percentile(v, [50, 2.5, 97.5])]  # noqa: E731
-    return {"pool_sizes": [len(kept), len(first), len(rest)], "draws": n, "or_point": q(point),
-            "or_with_sampling_error": q(full), "share_p_below_05": float(np.mean(p05)), "studies": q(studies), "zero_foods": q(zero)}
 
 
 def flow(f, sc, kept, energy, main):
@@ -133,18 +108,12 @@ def compute():
     rest = kept[[x not in out for x in zip(kept.food_key, kept.pmid)]]
     if len(kept) - len(rest) != len(energy):
         raise ValueError("energy_only.csv lists a pair that was not kept")
-    v = reading_summary(reading)
-    beta = {g: (v[g]["yes"] + .5, v[g]["n"] - v[g]["yes"] + .5) for g in GROUPS}
+    v = reading_summary(reading, sc)
     main = model(f9, kept.food_key.value_counts())
     r = {"main": main, "sources_15": model(f15, kept.food_key.value_counts()),
          "without_energy_only": model(f9, rest.food_key.value_counts()),
-         "without_reviews_combined": model(f9, kept[~kept.sublabels.str.contains("review|confounded")].food_key.value_counts()),
-         "error_found": screening_error(f9, sc, beta, False), "error_found_and_missed": screening_error(f9, sc, beta, True)}
-    pools_ = r["error_found"]["pool_sizes"]
-    fl = flow(f9, sc, kept, energy, main)
-    fl["pool_kept"], fl["pool_first"], fl["pool_rest"] = pools_
-    fl["not_in_pools"] = fl["records_main"] - sum(pools_)
-    return {**r, "flow": fl, "reading": v}
+         "without_reviews_combined": model(f9, kept[~kept.sublabels.str.contains(EXCEPTIONS)].food_key.value_counts())}
+    return {**r, "flow": flow(f9, sc, kept, energy, main), "reading": v}
 
 
 if __name__ == "__main__":

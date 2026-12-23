@@ -15,9 +15,10 @@ R = json.loads((OUT / "results.json").read_text())
 
 
 def table1():
-    names = {"kept": "Kept by the screening", "first_kept_then_left_out": "Left out, though one or both models had kept them",
+    names = {"kept_exceptions": "Kept, reviews and combined interventions", "kept_ordinary": "Kept, all other studies",
+             "first_kept_then_left_out": "Left out, though one or both models had kept them",
              "left_out_food_without_study": "Left out, foods with no study kept"}
-    rows = ["| Group of pairs | Read | Meets the criteria | Does not | Cannot tell | Agrees with the screening, % (95% CI) |", "|---" * 6 + "|"]
+    rows = ["| Group of pairs | Read | Meets the four criteria | Does not | Cannot tell | Meets, % (95% CI) |", "|---" * 6 + "|"]
     for g, name in names.items():
         x = R["reading"][g]
         rows.append(f"| {name} | {x['n']} | {x['yes']} | {x['no']} | {x['unclear']} | "
@@ -27,15 +28,11 @@ def table1():
 
 def table2():
     ci = lambda t: f"{t['or']:.3f} ({t['or_lo']:.3f} to {t['or_hi']:.3f})"  # noqa: E731
-    q = lambda x, d: f"{x[0]:.{d}f} ({x[1]:.{d}f} to {x[2]:.{d}f})"  # noqa: E731
-    rows = ["| Analysis | Foods | Foods with no study | Odds ratio, adjusted (95% interval) | Odds ratio, unadjusted (95% interval) |", "|---" * 5 + "|"]
+    rows = ["| Analysis | Foods | Foods with no study | Odds ratio, adjusted (95% CI) | Odds ratio, unadjusted (95% CI) |", "|---" * 5 + "|"]
     for k, name in (("main", "Main analysis, 9 sources"), ("sources_15", "15 sources"),
-                    ("without_energy_only", "Without studies of energy expenditure only"),
+                    ("without_energy_only", "Without studies whose only thermal outcome was energy expenditure"),
                     ("without_reviews_combined", "Without reviews and combined interventions")):
         rows.append(f"| {name} | {R[k]['foods']} | {R[k]['zero_foods']} | {ci(R[k]['adjusted'])} | {ci(R[k]['unadjusted'])} |")
-    for k, name in (("error_found", "Screening error at the rates found in the reading"),
-                    ("error_found_and_missed", "Same, plus assumed misses in foods with no study")):
-        rows.append(f"| {name} | {R['main']['foods']} | {q(R[k]['zero_foods'], 0)} | {q(R[k]['or_with_sampling_error'], 3)} | not computed |")
     return rows
 
 

@@ -1,5 +1,6 @@
-| Group of pairs | Read | Meets the criteria | Does not | Cannot tell | Agrees with the screening, % (95% CI) |
+| Group of pairs | Read | Meets the four criteria | Does not | Cannot tell | Meets, % (95% CI) |
 |---|---|---|---|---|---|
-| Kept by the screening | 40 | 32 | 7 | 1 | 80 (65 to 90) |
-| Left out, though one or both models had kept them | 30 | 6 | 23 | 1 | 77 (59 to 88) |
-| Left out, foods with no study kept | 30 | 0 | 30 | 0 | 100 (89 to 100) |
+| Kept, reviews and combined interventions | 13 | 7 | 6 | 0 | 54 (29 to 77) |
+| Kept, all other studies | 27 | 25 | 1 | 1 | 93 (77 to 98) |
+| Left out, though one or both models had kept them | 30 | 6 | 23 | 1 | 20 (10 to 37) |
+| Left out, foods with no study kept | 30 | 0 | 30 | 0 | 0 (0 to 11) |

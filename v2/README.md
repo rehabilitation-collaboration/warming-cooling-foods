@@ -12,6 +12,7 @@ From the repository root, with Python 3.14.3 and the packages in `v2/requirement
 python -I v2/tests/test_core.py
 python -I v2/run.py
 python -I v2/random_check.py
+python -I v2/dropped_analysis.py
 python -I v2/report.py
 python -I v2/paper/build.py
 ```
@@ -20,11 +21,12 @@ python -I v2/paper/build.py
 same published data. `random_check.py` gives the reason for withdrawing the claim that screening decided the result.
 `paper/build.py` fills these numbers into `paper/template.md` and writes the manuscript and its PDF. Numbers about how
 the first version was made (such as 201 of 380 abstracts, or the author's check of the sources) come from its records
-and are typed in the template.
+and are typed in the template. `dropped_analysis.py` is an analysis that was planned and run but is not in the article; the
+reason is at its top.
 
 ## Inputs
 
-- `data/screening.csv`, `data/claims.csv`, `data/sources.csv`, `data/pubmed_counts.csv` and the model code in `src/`:
+- `data/screening.csv`, `data/screening_thirdpass.csv`, `data/claims.csv`, `data/sources.csv`, `data/pubmed_counts.csv` and the model code in `src/`:
   the published files of the first version. No label was changed.
 - `reading.csv`: the 100 pairs of food and paper read by the author. `group` is what the screening had done with the
   pair, `author_answer` the author's judgement, `model_answer` the answer of a language model made for this check, and
@@ -42,4 +44,7 @@ and are typed in the template.
   approved the decisions and read some records.
 - `data/coding_protocol.md` names the nine sources as the main set from 3 August 2026. The analysis plan of 7 August,
   which is not in the repository, used all 15, and the main set was changed to the nine after estimates had been seen.
-- `data/screening.csv` also keeps reviews (`review`) and combined interventions (`confounded`) in `sublabels`.
+- `data/screening_protocol.md` says that no record was left out for a missing word. Some reasons in
+  `data/screening.csv` do name the lack of thermogenesis wording.
+- `data/screening.csv` also keeps reviews (`review`) and combined interventions (`confounded`) in `sublabels`. A mark given by either model
+  was kept. The separate marks of the two models are not published.

@@ -3,20 +3,22 @@ import runpy
 from pathlib import Path
 
 M = runpy.run_path(str(Path(__file__).resolve().parents[1] / "run.py"), run_name="v2")
-pd = M["pd"]
-sc = pd.read_csv("data/screening.csv", dtype=str, keep_default_na=False)
+pd, text = M["pd"], {"dtype": str, "keep_default_na": False}
+sc, reading = pd.read_csv("data/screening.csv", **text), pd.read_csv("v2/reading.csv", **text)
 f = M["frame"](M["TIER_ORG"])
+assert "soybean" not in set(f.food_key) and len(f) == 145, "neutral food left out"
 kept = sc[sc.final_label == "include"].food_key.value_counts()
-main = M["model"](f, kept)
-beta = dict.fromkeys(M["GROUPS"], (1, 1))
-
-same = M["screening_error"](f, sc, beta, False, n=3, fixed=(1.1, -1.0))
-assert same["or_point"][0] == main["adjusted"]["or"] and same["studies"][1] == main["studies"], "no error must give the main model"
-lost = M["screening_error"](f, sc, beta, False, n=3, fixed=(0.5, -1.0))
-assert lost["studies"][2] < main["studies"] and lost["zero_foods"][1] >= main["zero_foods"], "removing pairs must lower the counts"
-added = M["screening_error"](f, sc, beta, False, n=3, fixed=(1.1, 1.1))
-assert added["studies"][0] == main["studies"] + added["pool_sizes"][1], "adding every pair must raise the count by the pool"
+main, fewer = M["model"](f, kept), M["model"](f, kept.drop("milk"))
+assert fewer["zero_foods"] == main["zero_foods"] + 1 and fewer["studies"] == main["studies"] - kept["milk"], "counts follow the pairs"
+v = M["reading_summary"](reading, sc)
+assert v["kept"]["yes"] >= 32 and v["left_out_food_without_study"]["yes"] <= 1, "rule set before the reading"
+assert v["kept_ordinary"]["n"] + v["kept_exceptions"]["n"] == v["kept"]["n"] == 40, "types add up"
+for bad in (reading.assign(author_answer=""), pd.concat([reading, reading.head(1)])):
+    try:
+        M["reading_summary"](bad, sc)
+    except ValueError:
+        continue
+    raise AssertionError("an empty answer or a repeated pair must stop the run")
 lo, hi = M["wilson"](32, 40)
 assert (round(lo, 3), round(hi, 3)) == (0.652, 0.895), "Wilson interval"
-assert "soybean" not in set(f.food_key) and len(f) == 145, "neutral food left out"
 print("all checks passed")
