@@ -19,7 +19,7 @@ python -I v2/paper/build.py
 
 `run.py` writes the results to `results/results.json`. It also writes `results/foods.csv`,
 with one row per food. `report.py` makes the tables from these files, and the figure from the
-same published data. `random_check.py` gives the reason for withdrawing the claim that screening decided the result.
+same published data. `random_check.py` gives the reason for withdrawing the claim that removing irrelevant records weakened the correlation.
 `paper/build.py` fills these numbers into `paper/template.md` and writes the manuscript and its PDF. Numbers about how
 the first version was made (such as 201 of 380 abstracts, or the author's check of the sources) come from its records
 and are typed in the template. `dropped_analysis.py` is an analysis that was planned and run but is not in the article; the
@@ -49,3 +49,6 @@ reason is at its top.
   `data/screening.csv` do name the lack of thermogenesis wording.
 - `data/screening.csv` also keeps reviews (`review`) and combined interventions (`confounded`) in `sublabels`. A mark given by either model
   was kept. The separate marks of the two models are not published.
+- `data/claims.csv` gives one page of the six individual writers the food edamame where the page says ingenmame (kidney
+  beans). The nine main sources are not affected, and the odds ratio with 15 sources is the same to three decimals
+  without this row (1.063). `results/foods.csv` uses the Japanese names of the nine sources.

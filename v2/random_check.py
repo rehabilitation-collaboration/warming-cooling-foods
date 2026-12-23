@@ -1,5 +1,5 @@
 """What if the same number of records had been kept at random, without reading them? The reason for withdrawing the
-claim of the first version that screening decided the result. Uses that version's 146 foods.
+claim of the first version that removing irrelevant records weakened the correlation. Uses that version's 146 foods.
 Run from the repository root: python -I v2/random_check.py. Writes v2/results/random_check.json."""
 import json
 import runpy

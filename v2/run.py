@@ -56,9 +56,16 @@ def reading_summary(r, sc):
         raise ValueError("reading.csv has an empty or unknown answer, or a pair twice")
     if r.group.value_counts().to_dict() != GROUPS:
         raise ValueError("reading.csv does not have the planned number of pairs in each group")
+    label = r.merge(sc, on=["food_key", "pmid"], how="left", validate="one_to_one")
+    first = (label.coder1 == "include") | (label.coder2 == "include")
+    studied = set(sc[sc.final_label == "include"].food_key)
+    fits = {"kept": label.final_label == "include", "first_kept_then_left_out": (label.final_label == "exclude") & first,
+            "left_out_food_without_study": (label.final_label == "exclude") & ~label.food_key.isin(studied)}
+    if not all(fits[g][label.group == g].all() for g in GROUPS):
+        raise ValueError("reading.csv puts a pair in a group that does not fit its screening label")
     out = {"n": len(r), "same_as_model": int((r.author_answer == r.model_answer).sum()),
            "with_other_material": int((r.other_material_cited == "yes").sum())}
-    exception = r.merge(sc, on=["food_key", "pmid"], how="left", validate="one_to_one").sublabels.str.contains(EXCEPTIONS)
+    exception = label.sublabels.str.contains(EXCEPTIONS)
     kept = r.group == "kept"
     parts = {"kept": kept, "kept_ordinary": kept & ~exception, "kept_exceptions": kept & exception,
              **{g: r.group == g for g in list(GROUPS)[1:]}}
@@ -69,7 +76,6 @@ def reading_summary(r, sc):
         out[g] = {"n": n, "yes": yes, "no": no, "unclear": n - yes - no, "share": yes / n, "lo": lo, "hi": hi,
                   "foods": int(x.food_key.nunique()), "most_from_one_food": int(x.food_key.value_counts().iloc[0])}
     found = r[(r.group == "first_kept_then_left_out") & (r.author_answer == "yes")]
-    studied = set(sc[sc.final_label == "include"].food_key)
     out["first_kept_of_studied_foods"] = int(r[r.group == "first_kept_then_left_out"].food_key.isin(studied).sum())
     out["found_foods_without_study"] = int((~found.food_key.isin(studied)).sum())
     return out
@@ -106,6 +112,11 @@ def flow(f, sc, kept, energy, main):
 def food_table():
     """All foods of the main set: sources, literature volume, records found by the thermal search and kept pairs."""
     f, a = frame(TIER_ORG), aggregate_axis_a(load_claims(), load_sources(), max_tier=TIER_ORG).set_index("food_key")
+    c = load_claims()
+    c = c[c.source_id.isin(load_sources().query("tier == @TIER_ORG").source_id)]
+    f["food_ja"] = f.food_key.map(c.groupby("food_en").food_ja.agg(lambda x: x.mode()[0]))
+    if f.food_ja.isna().any():
+        raise ValueError("a food has no Japanese name in the nine sources")
     t = f.assign(sources_warming=f.food_key.map(a.n_warm), sources_cooling=f.food_key.map(a.n_cool))
     t = t.rename(columns={"food_key": "food", "n_sources": "sources", "l1": "literature_volume",
                           "l2_raw": "thermal_records", "l2_screened": "kept_pairs"})
